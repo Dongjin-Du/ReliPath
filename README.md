@@ -1,3 +1,50 @@
+# Single-run reliability simulation
+
+Simulate one path through a repairable system, from installation to the end of observation. Each failure is processed at its event time, even when several replacements occur between inspections.
+
+[中文使用手册与事件字典](docs/manual.zh-CN.md) · [Interactive walkthrough](Single_Run.ipynb) · [Acceptance tests](tests/test_history.py)
+
+## A case you can check by hand
+
+Use Python 3.10+ with NumPy and SciPy. Open the notebook from the repository root or install the package locally with `python -m pip install .`.
+
+```python
+from reliability_core import Component, Cost, Policy, System, simulate
+
+pipe = Component("A", life=3, policy=Policy(every=10, threshold=0.8),
+                 cost=Cost(failure=10_000, maintenance=1_000, inspection=100))
+result = simulate(System([pipe], end=11), seed=42)
+print(result.timeline(codes=["E03", "E08"]))
+assert result.summary["total_cost"] == 33_100
+```
+
+The pipe fails in years 3, 6 and 9. At the only inspection in year 10, the current pipe has consumed one third of its life. Instant replacements give zero downtime while all three failures still count.
+
+## Control the size of the history
+
+| Level | Retained information |
+|---|---|
+| NONE | Summary, per-position and per-period statistics, requested snapshots |
+| CRITICAL | System failures, recoveries, common causes, cascades and termination |
+| STANDARD (default) | Batches with member details for changes and a system state history |
+| DETAILED | Also individual inspection readings and decisions |
+| DEBUG | Also scheduling, aging and decision diagnostics |
+
+Call `result.timeline(limit=10)` to preview batches, `result.details(event_id)` to inspect members, or `result.actions_for(event_id)` for linked maintenance. A yearly visit to 10,000 healthy positions over 50 years produces 500,000 component checks and 52 standard rows. Reuse the same seed and inputs to replay a path at another level.
+
+## Scope and checks
+
+This development branch adds the standalone CPU reference package `reliability_core`. It simulates one path. Model fitting, statistical inference across paths, optimization and hardware acceleration are separate work. Validate physical assumptions before using any results for an engineering decision.
+
+Install with `python -m pip install ".[test]"` and run `python -m pytest -q`. Tests cover event clocks, logging invariance, topology, conditional lifetimes, correlated draws, recovery, snapshots, branching and an analytical exponential survival benchmark.
+
+## Legacy Streamlit prototype
+
+The existing `app.py` and `core/` still use the older inspection-step simulation. Its displayed cost omits emergency replacements and its search does not enforce a failure probability constraint. Use the notebook above to exercise the new engine. The following instructions apply only to the prototype.
+
+<details>
+<summary>Original prototype documentation</summary>
+
 # 🔧 Pipeline Inspection Scheduler
 
 > Reliability-constrained, cost-optimal inspection and replacement planning for pipeline systems — based on the **Bricks Model** (Davis et al. 2021).
@@ -45,7 +92,7 @@ Given a pipeline system, this tool computes the **optimal inspection schedule** 
 ```bash
 # 1. Clone
 git clone https://github.com/Dongjin-Du/pipeline-scheduler.git
-cd pipeline-inspection-scheduler
+cd pipeline-scheduler
 
 # 2. Install dependencies
 pip install -r requirements.txt
@@ -117,3 +164,5 @@ The system converges to a steady-state health distribution as old cohorts of pip
 ## License
 
 MIT
+
+</details>
