@@ -1,7 +1,7 @@
-# Pipeline Scheduler · 完整使用手册
+# relipath · 完整使用手册
 [English](full.en.md) · [工程师快速入门](quickstart.zh-CN.md) · [项目主页](../README.md)
 
-**0.1.0.dev2 · Python 3.10 及以上 · 本地 CPU 计算**
+**0.1.0.dev3 · Python 3.10 及以上 · 本地 CPU 计算**
 
 一个**位置**对应系统中一个固定的部件位。换新水泵会改变该位置的**安装代次**，位置编号保持不变。一条**路径**记录整个系统在观察期内的演化，可能经历多次换新。一个**批次**是同一项目的 M 条路径。选维护策略之前，先写清楚什么情况算丧失服务能力。
 
@@ -38,7 +38,7 @@ Python System ──────────────────────
 | [执行器](../reliability_core/executor.py) · [抽样加速](../reliability_core/sampling.py) · [后处理](../reliability_core/postprocess.py) | 分配种子，对支持的分布复用条件分位数计算，按路径编号收集结果，逐列汇总有效观测。 |
 | [网页服务](../reliability_core/inputs/web.py) · [批次管理](../reliability_core/inputs/jobs.py) · [前端](../reliability_core/inputs/assets/) | 本机服务管理一个内存批次。表单提交的是输入副本，之后修改表单不影响已提交的计算。 |
 
-[Windows 启动器](https://github.com/Dongjin-Du/pipeline-scheduler/tree/v0.1.0-dev2/portable)启动随包的 Python 进程，打开本地地址并管理子进程。源码版可用终端或 Python 服务对象控制，两者使用同一套模拟模型。
+[Windows 启动器](https://github.com/Dongjin-Du/ReliPath/tree/main/portable)启动随包的 Python 进程，打开本地地址并管理子进程。源码版可用终端或 Python 服务对象控制，两者使用同一套模拟模型。
 
 <a id="project"></a>
 ## 2. 项目格式与完整调用
@@ -214,7 +214,7 @@ print(result.timeline(codes=["E03", "E08"]))
 | `RunPlan(runs, seed, level, snapshots, target, confidence)` | 执行计划。未设目标时，预处理生成的目标和置信设置均为 None。 |
 | `Prepared(system, plan, spec, report, matrix)` | 编译后的 `System`、`RunPlan`、规范化项目、核对报告和转换前的只读输入相关矩阵。独立和自定义抽样时矩阵为 None。 |
 | `Prepared.run(*, seed=None)`, `Prepared.run_many(**options)` | 前者产生一份 `Result`，默认用计划种子。后者按下文 `execute` 的参数产生 `Batch`。 |
-| `launch(*, port=0, open_browser=True)` | 开启后台服务，端口 0 表示自动选空闲端口。通过 `editor.url` 取地址，`editor.batch` 取已完成批次或 None，`editor.close()` 关闭。 |
+| `launch(*, port=0, open_browser=True, on_exit=None)` | 开启后台服务，端口 0 表示自动选空闲端口。通过 `editor.url` 取地址，`editor.batch` 取已完成批次或 None，`editor.close()` 关闭。 |
 
 `Prepared.report` 包含 `plan`、`order`、`resolved`（应用阶段和隐含模型默认值之前）、按样本组列出的 `fits`、`warnings`、`versions`（NumPy 与 SciPy）、`mode`、`kind`、`matrix_preview`（至多 10 × 10 或 None）、`python_hooks`（外部函数名称）。`Prepared.spec` 含实际种子和自动位置。重载时需再次提供外部函数。
 
@@ -420,7 +420,7 @@ assert 1 - 0.05**(1/m) < 0.0001 <= 1 - 0.05**(1/(m-1))
 | 路径 | 请求与响应 |
 | --- | --- |
 | `GET /`, `/app.js`, `/batch.js`, `/style.css` | 本机网页及静态资源。 |
-| `GET /guide`, `GET /template.xlsx` | 分别返回中文输入手册 HTML 和可下载的工作簿字节。 |
+| `GET /guide`, `GET /template.xlsx` | 分别返回双语 HTML 手册和可下载的工作簿字节。 |
 | `GET /schema` | 返回 `schema`、`example`、`outputs`。输出目录含 `summary`、`components`、`periods`、`defaults`、`max_workers`、`max_runs`。 |
 | `POST /import` | 以 `application/octet-stream` 提交 XLSX 原始字节，返回解析项目，仍须校验。 |
 | `POST /prepare`, `POST /run` | 直接提交项目。均返回 `report`。试跑还返回 `summary` 与最多 15 批事件的 `timeline` 预览。 |
@@ -449,7 +449,7 @@ finally:
     editor.close()
 ```
 
-Windows 启动器另启用 `POST /exit`，将 `GET /schema` 返回的本次 `exit_token` 放入 `X-Workbench-Token`。有效请求返回 `{"closing":true}`。main 源码服务不提供该端点。桌面版导出批次后请用退出按钮关闭。
+Windows 启动器另启用 `POST /exit`，将 `GET /schema` 返回的本次 `exit_token` 放入 `X-Workbench-Token`。有效请求返回 `{"closing":true}`。源码服务仅在启动时提供 on_exit 回调后启用该端点，收到有效请求时执行该回调。桌面版导出批次后请用退出按钮关闭。
 
 **限额。** 请求体非空且至多 8 MiB。最多 512 个位置、1,024 行结构事件、六表合计 20,000 条明细、50 个阶段、10,000 个时段。网页种子和 M 须小于 2⁵³。试跑允许 8 个快照，在检查点核对 15 秒时间预算。网页每路径检测、失效、延寿与换新合计限 50,000 件次。批次最多 200,000 条路径，进程上限为 8 与可用 CPU 数的较小值，含保留字段在内至多 2,000 列、4,000,000 个单元格。超出时可用 Python API。
 

@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>relipath · Engineering manual</title><style>
+:root{--ink:#152f42;--muted:#536b7a;--accent:#006b67;--border:#d6e1e5;--paper:#f3f7f8;--fh:68px;font:16px/1.69 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif;color:var(--ink);background:#fff;scroll-padding-top:90px}
+*{box-sizing:border-box}body{margin:0}header{position:sticky;top:0;z-index:3;color:#fff;background:#112f42}header>div{height:var(--fh);max-width:1300px;margin:auto;display:flex;align-items:center;gap:15px;padding:0 32px}
+header a{color:white;text-decoration:none;font-size:19px;font-weight:680;letter-spacing:-.4px}header svg{vertical-align:middle;margin-right:12px}
+header span{font-size:12px;letter-spacing:.14em;color:#a6dcd6;margin-right:auto}
+button{background:none;border:1px solid #63838f;color:white;border-radius:6px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}button:hover{background:#265264}
+section{max-width:1300px;margin:auto;display:grid;grid-template-columns:246px minmax(0,1fr);gap:60px;padding:0 32px 90px}
+[hidden]{display:none!important}
+nav{position:sticky;top:var(--fh);padding:38px 10px 32px 0;height:calc(100vh - var(--fh));overflow:auto;scrollbar-width:thin}
+nav a{display:block;border-radius:5px;font-size:15px;line-height:1.5;padding:8px 12px;color:#324d5c;text-decoration:none;font-weight:600}
+nav a:hover,.selected{background:#e2f3ef;color:#00635d}h4,.over{font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.12em}h4{padding:22px 10px 0;margin:20px 0 8px;border-top:1px solid var(--border)}
+.toc{counter-reset:num}.toc a{display:grid;grid-template-columns:24px auto;counter-increment:num;font-weight:400;font-size:14px;padding:6px 9px}.toc a::before{content:counter(num,decimal-leading-zero);color:#678690;font-variant-numeric:tabular-nums;font-size:12px;margin-top:1px}
+article{max-width:890px;min-width:0;padding:46px 0;overflow-wrap:anywhere}
+h1,h2,h3{line-height:1.23;letter-spacing:-.025em;text-wrap:balance}h1{font-size:clamp(28px,3.4vw,42px);margin:12px 0 20px}h2{font-size:26px;margin:42px 0 14px;padding-top:22px;border-top:2px solid #248780}h3{font-size:20px;margin-top:30px}article a{color:#016964;text-underline-offset:3px;text-decoration-thickness:1px}
+article a[id]{display:block}li{margin:6px 0}ol,ul{padding-left:1.5em}li::marker{color:var(--accent);font-weight:700}
+.table{overflow:auto;border:1px solid var(--border);margin:20px 0;border-radius:8px}table{width:100%;border-spacing:0;font-size:15px;line-height:1.55}th,td{text-align:left;vertical-align:top;padding:11px 15px;border-bottom:1px solid var(--border)}th{background:#e6f3f0;color:#12504d}td:first-child{min-width:132px}tr:last-child td{border:0}tr:nth-child(even){background:#f7f9fa}tr:hover td{background:#eff7f7}
+code,pre{font: .91em/1.6 "Cascadia Code",Consolas,monospace}code{color:#244c66;background:#edf3f6;padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}pre{background:#142f40;color:#eff9fb;padding:20px 22px;overflow:auto;border-radius:8px;tab-size:4}pre code{padding:0;font-size:inherit;background:none;color:inherit}blockquote{border-left:3px solid #c37d28;background:#fff6e5;margin:16px 0;padding:2px 18px}
+@media(max-width:900px){section{display:block;padding:0 20px}nav{position:static;height:auto;display:grid;grid-template-columns:1fr 1fr;padding:16px 0;border-bottom:1px solid var(--border)}nav h4,.toc,header span{display:none}nav a{font-size:14px}header>div{padding:0 16px;gap:7px}header a{margin-right:auto;font-size:16px}header svg{display:none}button{padding:6px 10px}article{padding:28px 0}th,td{padding:9px 10px;min-width:120px}h2{font-size:22px}}
+@media print{header,nav{display:none!important}section{display:block;padding:0}article{padding:0;max-width:none}body,table{font-size:10pt}.table,pre{overflow:visible}pre{white-space:pre-wrap;color:#111;background:#f5f5f5;border:1px solid #aaa}h1,h2,h3{break-after:avoid}tr,pre{break-inside:avoid}a{color:inherit}@page{margin:17mm}}
+</style></head><body><header><div><a id="home" href="#quickstart-zh-CN"><svg width="36" height="30" viewBox="0 0 36 30" aria-hidden="true"><path d="M0 15H6L18 4L30 15H36M6 15L18 26L30 15" fill="none" stroke="#67caba" stroke-width="2.5"/><g fill="white"><circle cx="6" cy="15" r="3"/><circle cx="18" cy="4" r="3"/><circle cx="30" cy="15" r="3"/><circle cx="18" cy="26" r="3"/></g></svg>relipath</a><span>ENGINEERING MANUAL</span><button id="lang">English</button><button id="print">打印</button></div></header>
+{{ARTICLES}}
+<script id="guide-controls">
+const book='data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{{WORKBOOK}}';
+document.querySelectorAll('a.workbook').forEach(a=>a.href=book);
+const sections=[...document.querySelectorAll("section")], home=document.querySelector("#home"),lang=document.querySelector("#lang"),pr=document.querySelector("#print");
+function view(){
+ const id=decodeURIComponent(location.hash.slice(1))||'quickstart-zh-CN', [key,anchor]=id.split('--');
+ const active=sections.find(el=>el.id===key)||sections[0], zh=active.lang==="zh-CN";
+ for(const el of sections)el.hidden=el!==active;
+ home.href='#quickstart-'+active.lang;document.documentElement.lang=active.lang;
+ lang.textContent=zh?'English':'简体中文';pr.textContent=zh?'打印':'Print';
+ lang.onclick=()=>{let newID=active.id.slice(0,-active.lang.length)+(zh?'en':'zh-CN');
+ if(anchor && document.getElementById(newID+'--'+anchor))newID+='--'+anchor;
+ location.hash=newID;};
+ document.title=active.querySelector('h1').textContent;
+ if(anchor && document.getElementById(id))document.getElementById(id).scrollIntoView();else window.scrollTo(0,0);
+}
+pr.onclick=()=>window.print();
+window.addEventListener('hashchange',view);view();
+</script>
+</body></html>

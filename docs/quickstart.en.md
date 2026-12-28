@@ -1,18 +1,18 @@
-# Engineer quick start
+# relipath · Engineer quick start
 
 [中文](quickstart.zh-CN.md) · [Full manual](full.en.md) · [Project home](../README.md)
 
-**0.1.0.dev2 · No programming required.** Start with a known answer. Then replace the assumptions with your own data.
+**0.1.0.dev3 · No programming required.** Start with a known answer. Then replace the assumptions with your own data.
 
 ## 1. Open the local workbench
 
-**Windows x64** — [Download the portable ZIP](https://raw.githubusercontent.com/Dongjin-Du/pipeline-scheduler/4ba5e3df7ea57cf609674194569192fb5d277510/PipelineScheduler-0.1.0-dev2-Windows-x64.zip). Choose **Extract All**, keep the `runtime` folder in place and run `PipelineScheduler.exe`. No Python or Excel installation is needed. The preview is unsigned. Follow your organization's software policy. If the browser stays closed, copy the `127.0.0.1` address from the launch window. The [checksum](https://raw.githubusercontent.com/Dongjin-Du/pipeline-scheduler/4ba5e3df7ea57cf609674194569192fb5d277510/PipelineScheduler-0.1.0-dev2-Windows-x64.zip.sha256) is optional.
+**Windows x64** — [Download the portable ZIP](https://raw.githubusercontent.com/Dongjin-Du/ReliPath/downloads/relipath-0.1.0-dev3-Windows-x64.zip). Choose **Extract All**, keep the `runtime` folder in place and run `relipath.exe`. No Python or Excel installation is needed. The preview is unsigned. Follow your organization's software policy. If the browser stays closed, copy the `127.0.0.1` address from the launch window. The [checksum](https://raw.githubusercontent.com/Dongjin-Du/ReliPath/downloads/SHA256SUMS.txt) is optional.
 
 **From source** — With Python 3.10 or newer, run `python -m pip install .` and then `python -m reliability_core.inputs` in the extracted project directory. Leave the terminal open.
 
 ## 2. Check two policies
 
-Save [Policy A](examples/policy-A.json) and [Policy B](examples/policy-B.json) as JSON files. On GitHub, use **Download raw file** on each file page. The workbench opens on a different, three-section example. Use the controls below to replace it.
+Use the two files in the portable ZIP’s `examples` folder, or save [Policy A](examples/policy-A.json) and [Policy B](examples/policy-B.json) as JSON files. On GitHub, use **Download raw file** on each file page. The workbench opens on a different, three-section example. Use the controls below to replace it.
 
 | Button in the workbench | What to do |
 | --- | --- |

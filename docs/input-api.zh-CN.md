@@ -1,8 +1,8 @@
-# 可靠性模拟 · 输入 API 手册
+# relipath · 可靠性模拟 · 输入 API 手册
 
-[English](https://github.com/Dongjin-Du/pipeline-scheduler/blob/main/docs/input-api.en.md) · [完整手册](https://github.com/Dongjin-Du/pipeline-scheduler/blob/main/docs/full.zh-CN.md) · [工程师快速入门](https://github.com/Dongjin-Du/pipeline-scheduler/blob/main/docs/quickstart.zh-CN.md)
+[English](https://github.com/Dongjin-Du/ReliPath/blob/main/docs/input-api.en.md) · [完整手册](https://github.com/Dongjin-Du/ReliPath/blob/main/docs/full.zh-CN.md) · [工程师快速入门](https://github.com/Dongjin-Du/ReliPath/blob/main/docs/quickstart.zh-CN.md)
 
-**开发版 0.1.0.dev2　|　Python 3.10 及以上　|　Excel、浏览器与 Python 共用同一套输入规则**
+**开发版 0.1.0.dev3　|　Python 3.10 及以上　|　Excel、浏览器与 Python 共用同一套输入规则**
 
 把结构、寿命和维护假设交给 `prepare`，得到可以直接模拟的 `System`、一次试跑所需的选项和供人核对的报告。拟合、输入检查与模拟分别执行。只点“检查输入”不会抽取一次系统寿命。
 
@@ -13,7 +13,7 @@
 
 这是一个完全合成的例子。P1、P2、P3 串联，任一处失效都会使管线失效。三处用同一组历史记录拟合寿命，间距 100，相关长度 150。P1、P2 每 3 年检测一次，P3 每 2 年一次。检测读数达到 0.8 就换新。换新工期为 0.1 年。
 
-**Windows 免安装版**　完整解压后双击 PipelineScheduler.exe，保留旁边的 runtime 文件夹。使用免安装版可跳过 Python 和 Jupyter 安装。
+**Windows 免安装版**　完整解压后双击 relipath.exe，保留旁边的 runtime 文件夹。使用免安装版可跳过 Python 和 Jupyter 安装。
 
 **本地浏览器。** 使用源码时，下载并解压整个源码包，使用本机 Jupyter 打开根目录的 `Input_Workbench.ipynb`。首次执行安装单元格，再执行“打开本地网页”。启动后可直接在网页填写，不需要 Excel。只有首次安装依赖通常需要联网。未安装 Jupyter 时，在解压后的项目目录中依次运行以下两条命令。
 
@@ -339,7 +339,7 @@ assert zero_event_runs(0.5, 0.75) == 3
 | `pair_table(components, correlation)` | 按第 04 节生成的成对关系表 |
 | `zero_event_runs(target, confidence=0.95)` | 零事故方案的最小路径数 |
 | `prepare(spec, *, kernel=None, dependence=None, max_components=None)` | 返回 Prepared，未指定 max_components 时 Python 端没有网页的位置数限制 |
-| `launch(*, port=0, open_browser=True)` | 在后台线程启动本机编辑器，0 自动选端口。返回对象的 url 为网页地址，close() 关闭服务 |
+| `launch(*, port=0, open_browser=True, on_exit=None)` | 在后台线程启动本机编辑器，0 自动选端口。返回对象的 url 为网页地址，close() 关闭服务 |
 
 ### Prepared 的内容
 
@@ -385,7 +385,7 @@ assert custom.run().summary["replacements"] == 0
 
 ### 本机网页接口
 
-在同一本机服务地址下，GET `/schema` 返回字段和示例，`/template.xlsx` 下载模板，`/guide` 打开本手册。POST `/import` 发送 application/octet-stream 的 Excel 原始字节并返回项目字典。POST `/prepare` 和 `/run` 使用 application/json 项目字典，分别返回 report 或 report、summary 和 timeline。字段校验失败时返回 HTTP 400 和 error。仅供本地编辑器使用，服务不提供账户、远程部署或共享存储。
+在同一本机服务地址下，GET `/schema` 返回字段和示例，`/template.xlsx` 下载模板，`/guide` 打开中英双语手册。POST `/import` 发送 application/octet-stream 的 Excel 原始字节并返回项目字典。POST `/prepare` 和 `/run` 使用 application/json 项目字典，分别返回 report 或 report、summary 和 timeline。字段校验失败时返回 HTTP 400 和 error。仅供本地编辑器使用，服务不提供账户、远程部署或共享存储。
 
 网页最多 512 个位置、1,024 条结构事件、50 个阶段、20,000 条明细，种子和 M 小于 2⁵³。网页试跑最多 10,000 个汇总区间和 8 个快照，处理期间按事件批次检查 15 秒及 50,000 件次操作上限。超过时请缩短预览时段或在 Python 中运行。这些限制用于避免浏览器误触过大的计算。
 

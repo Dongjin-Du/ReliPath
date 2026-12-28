@@ -279,7 +279,12 @@ def test_browser_workbook_api_same_path():
 
     try:
         assert b"app.js" in request("/")
-        assert "输入".encode() in request("/guide")
+        manual = request("/guide")
+        assert "relipath · 工程师快速入门".encode() in manual
+        assert b"relipath" in request("/") and b'nonce="' in manual
+        assert b'id="full-en"' in manual and b'id="full-zh-CN"' in manual
+        assert b"policy-A.json" in manual and b"policy-B.json" in manual
+        assert request("/guide") != manual
         assert json.loads(request("/schema"))["example"] == example()
         workbook = request("/template.xlsx")
         assert workbook == template_bytes()

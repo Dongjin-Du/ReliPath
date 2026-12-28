@@ -1,18 +1,18 @@
-# 工程师快速入门
+# relipath · 工程师快速入门
 
 [English](quickstart.en.md) · [完整手册](full.zh-CN.md) · [项目主页](../README.md)
 
-**0.1.0.dev2 · 无需编程**。先用能手算的例子验账，再换成工程数据。
+**0.1.0.dev3 · 无需编程**。先用能手算的例子验账，再换成工程数据。
 
 ## 1. 打开本地工作台
 
-**Windows x64**　[下载免安装 ZIP](https://raw.githubusercontent.com/Dongjin-Du/pipeline-scheduler/4ba5e3df7ea57cf609674194569192fb5d277510/PipelineScheduler-0.1.0-dev2-Windows-x64.zip)，右键选择“全部解压”，保留 `runtime` 文件夹，双击 `PipelineScheduler.exe`。无需安装 Python 或 Excel。这个预览版未签名，请遵守所在单位的软件安全要求。浏览器没自动打开时，复制启动窗口中的 `127.0.0.1` 地址到浏览器。[校验文件](https://raw.githubusercontent.com/Dongjin-Du/pipeline-scheduler/4ba5e3df7ea57cf609674194569192fb5d277510/PipelineScheduler-0.1.0-dev2-Windows-x64.zip.sha256)仅供核对下载完整性。
+**Windows x64**　[下载免安装 ZIP](https://raw.githubusercontent.com/Dongjin-Du/ReliPath/downloads/relipath-0.1.0-dev3-Windows-x64.zip)，右键选择“全部解压”，保留 `runtime` 文件夹，双击 `relipath.exe`。无需安装 Python 或 Excel。这个预览版未签名，请遵守所在单位的软件安全要求。浏览器没自动打开时，复制启动窗口中的 `127.0.0.1` 地址到浏览器。[校验文件](https://raw.githubusercontent.com/Dongjin-Du/ReliPath/downloads/SHA256SUMS.txt)仅供核对下载完整性。
 
 **源码用户**　在含 `pyproject.toml` 的目录中，用 Python 3.10 或以上版本依次运行 `python -m pip install .` 和 `python -m reliability_core.inputs`。使用过程中保持终端开启。
 
 ## 2. 用两套策略验账
 
-保存[策略 A](examples/policy-A.json) 和[策略 B](examples/policy-B.json) 两份 JSON。在 GitHub 文件页点击 **Download raw file**。工作台启动时显示的是另一个三段管线示例，先用下面的文件替换它。
+可直接使用免安装包中 `examples` 文件夹里的两份文件，也可以保存[策略 A](examples/policy-A.json) 和[策略 B](examples/policy-B.json) 两份 JSON。在 GitHub 文件页点击 **Download raw file**。工作台启动时显示的是另一个三段管线示例，先用下面的文件替换它。
 
 | 操作 | 核对内容 |
 | --- | --- |

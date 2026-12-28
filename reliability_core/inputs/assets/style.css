@@ -9,6 +9,10 @@ header{background:#132e41;color:white}
 .links{margin-left:auto;gap:24px}
 .links a{color:#f1fafb;text-decoration:none;font-size:14px}
 .links a:hover{text-decoration:underline}
+#exit{color:#def8ed;border-color:#53807e;background:transparent;padding:5px 12px}
+#exit:hover{background:#285462}
+.ended{max-width:620px;margin:16vh auto;padding:32px;background:white;border:1px solid var(--border);border-radius:14px}
+.ended p{margin-top:14px}
 .local{font-size:12px;border:1px solid #376168;border-radius:20px;padding:2px 11px;color:#84dfca}
 .toolbar,.title{justify-content:space-between}
 .toolbar{margin:27px 0 24px}

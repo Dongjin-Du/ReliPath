@@ -1,8 +1,8 @@
-# 可靠性模拟基座使用手册
+# relipath · 可靠性模拟基座使用手册
 
 [English](manual.en.md) · [完整手册](full.zh-CN.md) · [工程师快速入门](quickstart.zh-CN.md)
 
-**单次模拟 · Python 3.10+ · 开发版 0.1.0.dev2**　[输入 API、Excel 与本地网页](input-api.zh-CN.md) · [配套 Notebook](../Single_Run.ipynb) · [模型定义](../reliability_core/models.py) · [事件实现](../reliability_core/engine.py)
+**单次模拟 · Python 3.10+ · 开发版 0.1.0.dev3**　[输入 API、Excel 与本地网页](input-api.zh-CN.md) · [配套 Notebook](../Single_Run.ipynb) · [模型定义](../reliability_core/models.py) · [事件实现](../reliability_core/engine.py)
 
 一段管道每隔十年才检一次，期间坏了三次，账上应该有几笔费用？两台泵各停两年，并联运行时全站停了多久？已经维护了三十年的设施，今天开始停维还能撑多久？本手册用可核对的算例回答这些问题。
 
@@ -22,7 +22,7 @@
 <a id="start"></a>
 ## 01　跑通第一条管道，逐笔核账
 
-下载并解压 [main 分支源码](https://github.com/Dongjin-Du/pipeline-scheduler/archive/refs/heads/main.zip)，在根目录打开 `Single_Run.ipynb`。使用本地浏览器批量运行时，请打开 `Input_Workbench.ipynb` 并参阅[输入与批量模拟手册](input-api.zh-CN.md)。[历史版 Streamlit 原型](https://github.com/Dongjin-Du/pipeline-scheduler/tree/archive/streamlit-prototype)保留了旧算法和配套说明。
+下载并解压 [main 分支源码](https://github.com/Dongjin-Du/ReliPath/archive/refs/heads/main.zip)，在根目录打开 `Single_Run.ipynb`。使用本地浏览器批量运行时，请打开 `Input_Workbench.ipynb` 并参阅[输入与批量模拟手册](input-api.zh-CN.md)。[历史版 Streamlit 原型](https://github.com/Dongjin-Du/ReliPath/tree/archive/streamlit-prototype)保留了旧算法和配套说明。
 
 - **Jupyter**　先把 `%pip install -e .` 放在独立单元格运行，重启内核。装好后从第一格开始执行。安装命令会按 `pyproject.toml` 配置所需依赖。
 - **普通 Python 环境**　在项目根目录执行 `python -m pip install .`。建议用独立虚拟环境，先核对 Notebook 所用的解释器。

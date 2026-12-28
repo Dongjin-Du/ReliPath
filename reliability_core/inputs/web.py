@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import secrets
 import threading
 import time
 import webbrowser
@@ -11,8 +12,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from pathlib import Path
 
-from markdown import markdown
-
 from .excel import MAX_BYTES, load_excel, template_bytes
 from .jobs import CATALOG, Jobs
 from .preprocess import prepare
@@ -20,29 +19,11 @@ from .schema import SCHEMA, TABLES, example
 
 
 def guide_html():
-    asset = files(__package__).joinpath("assets", "guide.md")
-    source = (
-        asset
-        if asset.is_file()
-        else Path(__file__).resolve().parents[2] / "docs/input-api.zh-CN.md"
-    )
-    body = markdown(source.read_text(encoding="utf-8"), extensions=["tables", "fenced_code", "toc"])
-    return (
-        """<!doctype html><html lang="zh-CN"><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>可靠性模拟 · 输入 API 手册</title><style>
-    body{max-width:920px;margin:4vw auto;padding:0 4vw 6vw;font:16px/1.85 system-ui;color:#193246}
-    h1,h2,h3{line-height:1.4}h2{border-top:2px solid #167c76;padding-top:1em;margin-top:2em}
-    a{color:#096762}code{background:#eff5f5;padding:.15em;overflow-wrap:anywhere}
-    pre{background:#142e43;color:#edf9fb;padding:1.2em;overflow:auto;border-radius:10px}
-    pre code{background:transparent}td,th{padding:.55em;text-align:left;border-bottom:1px solid #ccd8df}
-    th{background:#e7f3f1}table{display:block;overflow:auto;border-collapse:collapse}
-    blockquote{margin:1em 0;padding:.2em 1em;background:#ffefd3;border-left:4px solid #ad640e}
-    @media print{pre{white-space:pre-wrap}table{overflow:visible}tr,pre{break-inside:avoid}}
-    </style><body>"""
-        + body
-        + "</body></html>"
-    )
+    """Use the same bilingual handbook in the source tree, wheel and portable app."""
+    source = files(__package__).joinpath("assets", "relipath-guide.html")
+    if not source.is_file():
+        source = Path(__file__).resolve().parents[2] / "docs/relipath-guide.html"
+    return source.read_text(encoding="utf-8")
 
 
 def _preview(project):
@@ -107,6 +88,14 @@ class _Handler(BaseHTTPRequestHandler):
             content = content.encode()
         if not isinstance(content, bytes):
             content = json.dumps(content, ensure_ascii=False, allow_nan=False).encode()
+        # Authorize only the manual's navigation script, never arbitrary inline scripts.
+        policy = ""
+        if self.path == "/guide" and code == 200:
+            nonce = secrets.token_urlsafe(24)
+            content = content.replace(
+                b'<script id="guide-controls">', f'<script nonce="{nonce}">'.encode(), 1
+            )
+            policy = f"script-src 'nonce-{nonce}'; "
         self.send_response(code)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", mime)
@@ -114,7 +103,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+            policy + "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
         )
         if self.path == "/template.xlsx":
             self.send_header("Content-Disposition", 'attachment; filename="reliability-input.xlsx"')
@@ -130,7 +119,14 @@ class _Handler(BaseHTTPRequestHandler):
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             )
         if self.path == "/schema":
-            return self._send(dict(schema=SCHEMA, example=example(), outputs=CATALOG))
+            return self._send(
+                dict(
+                    schema=SCHEMA,
+                    example=example(),
+                    outputs=CATALOG,
+                    exit_token=self.server.exit_token,
+                )
+            )
         if self.path == "/batch":
             return self._send(self.server.jobs.status())
         if self.path.startswith("/batch/") and self.path.endswith("/raw.csv"):
@@ -167,6 +163,14 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._valid():
             return self.send_error(403)
+        if self.path == "/exit" and self.server.on_exit is not None:
+            # Only a page from this particular desktop session can request exit.
+            token = self.headers.get("X-Workbench-Token", "")
+            if not token.isascii() or not secrets.compare_digest(token, self.server.exit_token):
+                return self.send_error(403)
+            self._send({"closing": True})
+            self.server.on_exit()
+            return
         if self.path not in {
             "/prepare",
             "/run",
@@ -194,8 +198,10 @@ class _Handler(BaseHTTPRequestHandler):
 class Editor(ThreadingHTTPServer):
     """Loopback only. close() stops the background server started by launch()."""
 
-    def __init__(self, port):
+    def __init__(self, port, on_exit=None):
         super().__init__(("127.0.0.1", port), _Handler)
+        self.on_exit = on_exit
+        self.exit_token = secrets.token_hex(24) if on_exit is not None else None
         self.lock = threading.Lock()
         self.jobs = Jobs()
         self.url = f"http://127.0.0.1:{self.server_port}/"
@@ -212,9 +218,9 @@ class Editor(ThreadingHTTPServer):
         self.server_close()
 
 
-def launch(*, port=0, open_browser=True):
+def launch(*, port=0, open_browser=True, on_exit=None):
     """Start a local editor from Python or Jupyter. Return the server handle."""
-    editor = Editor(port)
+    editor = Editor(port, on_exit=on_exit)
     threading.Thread(target=editor.serve_forever, daemon=True).start()
     if open_browser:
         webbrowser.open(editor.url)

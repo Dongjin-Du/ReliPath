@@ -1,10 +1,10 @@
-# Pipeline Scheduler
+# ReliPath
 
 **Monte Carlo reliability and maintenance simulation for repairable systems**
 
-How much would more frequent inspections cost? Would they prevent a system outage? Model the lifetimes of individual components, specify how the system operates when components fail, and compare inspection and maintenance policies over a fixed horizon.
+Can two systems have 100% availability when one failed three times and the other never failed? [Try the two inspection policies](#check-the-model-by-hand), then simulate a fleet of components with uncertain lifetimes. Compare failure risk, maintenance costs and downtime over the same service horizon.
 
-[**Download Windows x64 ZIP · 53 MiB**](https://raw.githubusercontent.com/Dongjin-Du/pipeline-scheduler/4ba5e3df7ea57cf609674194569192fb5d277510/PipelineScheduler-0.1.0-dev2-Windows-x64.zip) · [SHA-256](https://raw.githubusercontent.com/Dongjin-Du/pipeline-scheduler/4ba5e3df7ea57cf609674194569192fb5d277510/PipelineScheduler-0.1.0-dev2-Windows-x64.zip.sha256) · [Release notes](https://github.com/Dongjin-Du/pipeline-scheduler/releases/tag/v0.1.0-dev2) · [Excel template](reliability_core/inputs/assets/template.xlsx)
+[**Download Windows x64 ZIP · 53 MiB**](https://raw.githubusercontent.com/Dongjin-Du/ReliPath/downloads/relipath-0.1.0-dev3-Windows-x64.zip) · [SHA-256](https://raw.githubusercontent.com/Dongjin-Du/ReliPath/downloads/SHA256SUMS.txt) · [Release notes](https://github.com/Dongjin-Du/ReliPath/releases/tag/v0.1.0-dev3) · [Excel template](reliability_core/inputs/assets/template.xlsx)
 
 ## Start here
 
@@ -15,29 +15,29 @@ How much would more frequent inspections cost? Would they prevent a system outag
 | Fit lifetimes, specify dependence and run batches | [Input and batch guide](docs/input-api.en.md) | [Input and batch guide](docs/input-api.zh-CN.md) |
 | Trace failures, inspections, repairs and policy changes | [Single-run guide](docs/manual.en.md) | [Single-run guide](docs/manual.zh-CN.md) |
 
-**Offline reading.** Open the [bilingual HTML manual](docs/PipelineScheduler-Guide-EN-ZH.html) on GitHub and choose **Download raw file**. Open the saved file in your browser. It includes both guides, the worked examples, two importable projects and the Excel template. Use the language switch to keep your place.
+**Offline reading.** Open `relipath-guide.html` from the extracted ZIP, or select the [bilingual HTML manual](docs/relipath-guide.html) on GitHub and choose **Download raw file**. Open the saved file in your browser. It includes both guides, the worked examples, two importable projects and the Excel template. Use the language switch to keep your place.
 
-**Windows 10 or 11, x64.** Extract the entire portable ZIP, keep `runtime` beside `PipelineScheduler.exe` and double-click the executable. The unsigned preview opens a Chinese-language interface in your default browser. The English quick start maps the buttons to their on-screen labels. The small `.sha256` file is an optional checksum. GitHub's source archives do not include the executable.
+**Windows 10 or 11, x64.** Extract the entire portable ZIP, keep `runtime` beside `relipath.exe` and double-click the executable. The unsigned preview opens a Chinese-language interface in your default browser. The English quick start maps the buttons to their on-screen labels. The ZIP includes the offline manual, the Excel template and both example projects. Use `SHA256SUMS.txt` for an optional integrity check. GitHub's source archives do not include the executable.
 
-**Python 3.10 or newer.** Extract the [source ZIP](https://github.com/Dongjin-Du/pipeline-scheduler/archive/refs/heads/main.zip) and run the following commands in the directory containing `pyproject.toml`. You can also use the [input notebook](Input_Workbench.ipynb) or the [single-run notebook](Single_Run.ipynb).
+**Python 3.10 or newer.** Extract the [source ZIP](https://github.com/Dongjin-Du/ReliPath/archive/refs/heads/main.zip) and run the following commands in the directory containing `pyproject.toml`. You can also use the [input notebook](Input_Workbench.ipynb) or the [single-run notebook](Single_Run.ipynb).
 
 ```console
 python -m pip install .
 python -m reliability_core.inputs
 ```
 
-The server listens on `127.0.0.1`. Save inputs as JSON and download the raw CSV before stopping it. Calculations and records stay on the local machine.
+The Python distribution is named `relipath`. Existing `reliability_core` imports and project files still work. The server listens on `127.0.0.1`. Save inputs as JSON and download the raw CSV before stopping it. Calculations and records stay on the local machine.
 
 ## Check the model by hand
 
-A component lasts exactly three years. A failure costs 10,000, a replacement 1,000 and an inspection 100. Work is instantaneous. What happens over 11 years?
+Import either JSON file below from the `examples` directory in the portable ZIP and run a single path. A component lasts exactly three years. A failure costs 10,000, a replacement 1,000 and an inspection 100. Work is instantaneous. What happens over 11 years?
 
 | Policy | Inspection rule | Failures | Replacements | Inspections | Total cost |
 | --- | --- | ---: | ---: | ---: | ---: |
 | [A](docs/examples/policy-A.json) | Every 10 years, replace at 80% consumed | 3 | 3 | 1 | 33,100 |
 | [B](docs/examples/policy-B.json) | Every 2 years, replace at 60% consumed | 0 | 5 | 5 | 5,500 |
 
-Policy A fails in years 3, 6 and 9. Policy B replaces the component at age two, when it has consumed two thirds of its life. Both have 100% availability because each replacement takes zero time. This small example checks accounting and shows why availability alone can hide failures. The assumed prices and lifetimes are synthetic.
+Under policy A the component fails in years 3, 6 and 9. Policy B replaces the component at age two, when it has consumed two thirds of its life. Both have 100% availability because each replacement takes zero time. This small example checks accounting and shows why availability alone can hide failures. The assumed prices and lifetimes are synthetic.
 
 ## Estimate risk and inspect a path
 
@@ -69,7 +69,7 @@ The risk estimate counts paths with at least one system failure. Its one-sided u
 - **One path.** The [discrete-event engine](reliability_core/engine.py) handles failures between inspections, common shocks, cascades, nonzero work times and changes of policy. Structure and lifetime dependence are separate inputs.
 - **Many paths.** The [executor](reliability_core/executor.py) assigns reproducible seeds, chooses CPU workers and retains selected scalar fields. [Postprocessing](reliability_core/postprocess.py) reports empirical distributions and an exact binomial risk bound.
 
-The current model has no automatic policy optimizer, GPU execution, crew queues or inventory limits. Source and portable builds share the simulation model. The Windows launcher lives on the [portable branch](https://github.com/Dongjin-Du/pipeline-scheduler/tree/feature/windows-portable).
+The current model has no automatic policy optimizer, GPU execution, crew queues or inventory limits. Source and portable builds share the simulation model. The [Windows launcher and build instructions](portable/README.md) are included in the source tree.
 
 ## Verification and history
 
@@ -81,4 +81,4 @@ python -m pytest -q
 python -m benchmarks.monte_carlo --runs 1000
 ```
 
-The [original Streamlit prototype](https://github.com/Dongjin-Du/pipeline-scheduler/tree/archive/streamlit-prototype) retains its own dependencies and inspection-step conventions at [commit 32106226](https://github.com/Dongjin-Du/pipeline-scheduler/commit/3210622607a3861eab772ca4e74563f38bbc72a4). Its event timing and cost rules differ from this implementation.
+The [original Streamlit prototype](https://github.com/Dongjin-Du/ReliPath/tree/archive/streamlit-prototype) retains its own dependencies and inspection-step conventions at [commit 32106226](https://github.com/Dongjin-Du/ReliPath/commit/3210622607a3861eab772ca4e74563f38bbc72a4). Its event timing and cost rules differ from this implementation.

@@ -1,7 +1,7 @@
-# Pipeline Scheduler · Full manual
+# relipath · Full manual
 [中文](full.zh-CN.md) · [Engineer quick start](quickstart.en.md) · [Project home](../README.md)
 
-**0.1.0.dev2 · Python 3.10+ · Local CPU execution**
+**0.1.0.dev3 · Python 3.10+ · Local CPU execution**
 
 One **position** is one place in the system. Installing a new pump changes its **instance** and keeps its position. One **path** tracks the entire system across the observation window, including successive installations. A **batch** is M paths for one project. Define what counts as loss of service before choosing a maintenance policy.
 
@@ -38,7 +38,7 @@ Python System ──────────────────────
 | [executor](../reliability_core/executor.py) · [sampling](../reliability_core/sampling.py) · [postprocess](../reliability_core/postprocess.py) | Assign seeds, reuse conditional quantiles where supported, collect rows in ID order and aggregate each metric over its observed values. |
 | [web](../reliability_core/inputs/web.py) · [jobs](../reliability_core/inputs/jobs.py) · [assets](../reliability_core/inputs/assets/) | A loopback server manages one in-memory job. Forms send a copy of the inputs. Editing a form cannot alter a running batch. |
 
-The [Windows controller](https://github.com/Dongjin-Du/pipeline-scheduler/tree/v0.1.0-dev2/portable) starts a bundled Python process and opens the loopback URL. The controller manages child processes. The source installation uses a terminal or a Python server handle. Both run the same simulation model.
+The [Windows controller](https://github.com/Dongjin-Du/ReliPath/tree/main/portable) starts a bundled Python process and opens the loopback URL. The controller manages child processes. The source installation uses a terminal or a Python server handle. Both run the same simulation model.
 
 <a id="project"></a>
 ## 2. Project format and a complete run
@@ -214,7 +214,7 @@ Period 1 includes the start. Later periods are (left, right]. An event exactly a
 | `RunPlan(runs, seed, level, snapshots, target, confidence)` | Execution settings. Without a target both target and confidence are None at preparation. |
 | `Prepared(system, plan, spec, report, matrix)` | Compiled `System`, `RunPlan`, normalized project, audit data and read-only input correlation matrix before conversion. The matrix is None for independent and custom sampling. |
 | `Prepared.run(*, seed=None)`, `Prepared.run_many(**options)` | One `Result` using the plan seed unless overridden, or a `Batch` using the `execute` options below. |
-| `launch(*, port=0, open_browser=True)` | Start a background server. Port zero selects a free port. Use `editor.url`, `editor.batch` (completed batch or None) and `editor.close()`. |
+| `launch(*, port=0, open_browser=True, on_exit=None)` | Start a background server. Port zero selects a free port. Use `editor.url`, `editor.batch` (completed batch or None) and `editor.close()`. |
 
 `Prepared.report` contains `plan`, `order`, `resolved` (before stage changes and implicit model defaults), `fits` by sample, `warnings`, `versions` (NumPy and SciPy), `mode`, `kind`, `matrix_preview` (at most 10 × 10 or None) and `python_hooks` (names of injected functions). `Prepared.spec` contains the actual seed and generated positions. Supply external hooks again when loading it.
 
@@ -420,7 +420,7 @@ The required 29,956 zero-hit paths assume a fixed policy, sample size and event 
 | Route | Request and response |
 | --- | --- |
 | `GET /`, `/app.js`, `/batch.js`, `/style.css` | Local interface and static resources. |
-| `GET /guide`, `GET /template.xlsx` | Chinese input guide as HTML and downloadable workbook bytes respectively. |
+| `GET /guide`, `GET /template.xlsx` | Bilingual HTML manual and downloadable workbook bytes respectively. |
 | `GET /schema` | `schema`, `example` and `outputs`. The output catalog includes `summary`, `components`, `periods`, `defaults`, `max_workers` and `max_runs`. |
 | `POST /import` | Raw XLSX bytes as `application/octet-stream`. Returns the parsed project. Validate separately. |
 | `POST /prepare`, `POST /run` | Send the project directly. Both return `report`. Run also returns `summary` and a `timeline` preview of up to 15 batches. |
@@ -449,7 +449,7 @@ finally:
     editor.close()
 ```
 
-The Windows controller additionally enables `POST /exit`, using the session's `exit_token` from `GET /schema` in `X-Workbench-Token`. A valid request returns `{"closing":true}`. The source server on main has no such endpoint. Use the desktop exit control after exporting the batch.
+The Windows controller additionally enables `POST /exit`, using the session's `exit_token` from `GET /schema` in `X-Workbench-Token`. A valid request returns `{"closing":true}`. A source server enables this endpoint only when launched with an on_exit callback, which runs when a valid exit request arrives. Use the desktop exit control after exporting the batch.
 
 **Limits.** Requests must be nonempty and at most 8 MiB. Up to 512 positions, 1,024 link rows, 20,000 detail rows across six tables, 50 stages and 10,000 periods. Browser seed and M must be below 2⁵³. Preview allows eight snapshots and checks a 15-second time budget. The web guard checks a per-path sum of at most 50,000 inspections, failures, extensions and replacements. A web batch allows 200,000 paths, min(8, available CPUs) workers, 2,000 columns and 4,000,000 cells including identifiers. Use the Python API when these limits bind.
 
