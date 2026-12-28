@@ -15,6 +15,8 @@ How much would more frequent inspections cost? Would they prevent a system outag
 | Fit lifetimes, specify dependence and run batches | [Input and batch guide](docs/input-api.en.md) | [Input and batch guide](docs/input-api.zh-CN.md) |
 | Trace failures, inspections, repairs and policy changes | [Single-run guide](docs/manual.en.md) | [Single-run guide](docs/manual.zh-CN.md) |
 
+**Offline reading.** Open the [bilingual HTML manual](docs/PipelineScheduler-Guide-EN-ZH.html) on GitHub and choose **Download raw file**. Open the saved file in your browser. It includes both guides, the worked examples, two importable projects and the Excel template. Use the language switch to keep your place.
+
 **Windows 10 or 11, x64.** Extract the entire portable ZIP, keep `runtime` beside `PipelineScheduler.exe` and double-click the executable. The unsigned preview opens a Chinese-language interface in your default browser. The English quick start maps the buttons to their on-screen labels. The small `.sha256` file is an optional checksum. GitHub's source archives do not include the executable.
 
 **Python 3.10 or newer.** Extract the [source ZIP](https://github.com/Dongjin-Du/pipeline-scheduler/archive/refs/heads/main.zip) and run the following commands in the directory containing `pyproject.toml`. You can also use the [input notebook](Input_Workbench.ipynb) or the [single-run notebook](Single_Run.ipynb).
