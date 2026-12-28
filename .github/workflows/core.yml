@@ -1,0 +1,31 @@
+name: Single-run core
+on:
+  push:
+    branches: [main, feature/single-run-core]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install ".[test]"
+      - run: ruff check reliability_core tests
+      - run: python -m pytest -q
+      - name: Run the installed package outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -I - <<'PY'
+          from reliability_core import Component, System, simulate
+          assert simulate(System([Component("A", 3)], 11)).summary["failures"] == 3
+          PY
