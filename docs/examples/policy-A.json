@@ -1,0 +1,31 @@
+{
+  "system": {
+    "name": "Inspection check A",
+    "n": 1,
+    "start": 0,
+    "end": 11,
+    "time_unit": "year",
+    "period": 1,
+    "topology": "series",
+    "mode": "independent",
+    "seed": 42,
+    "runs": 1,
+    "level": "DETAILED"
+  },
+  "defaults": {
+    "family": "fixed",
+    "p1": 3,
+    "age": 0,
+    "every": 10,
+    "threshold": 0.8,
+    "noise": 0,
+    "preventive": "replace",
+    "corrective": "replace",
+    "inspection_duration": 0,
+    "repair_duration": 0,
+    "replacement_duration": 0,
+    "failure_cost": 10000,
+    "maintenance_cost": 1000,
+    "inspection_cost": 100
+  }
+}
