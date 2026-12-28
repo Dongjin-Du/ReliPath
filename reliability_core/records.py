@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from enum import IntEnum
 
 
@@ -98,7 +98,8 @@ class Totals:
         return self.failure_cost + self.maintenance_cost + self.inspection_cost
 
     def as_dict(self):
-        return dict(asdict(self), replacements=self.replacements, total_cost=self.total_cost)
+        # All counters are scalar. Copying them needs no recursive deepcopy.
+        return dict(vars(self), replacements=self.replacements, total_cost=self.total_cost)
 
 
 @dataclass

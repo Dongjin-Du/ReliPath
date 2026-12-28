@@ -99,12 +99,19 @@ def simulate(system: System, *, seed=None, level="STANDARD", snapshots=()) -> Re
 
 
 class _Engine:
-    def __init__(self, system, seed, level, snapshots):
+    def __init__(
+        self, system, seed, level, snapshots, *, component_ids=None, period_ids=None, draws=None
+    ):
         self.cfg = system
+        # None means all positions/periods (the public single-run API). Empty
+        # selections skip accounting tables without changing any clock or draw.
+        self.component_ids = component_ids
+        self.period_ids = period_ids
+        self.track_periods = period_ids is None or bool(period_ids)
         self.seed = randbits(64) if seed is None else seed
         self.log = Log(level)
         self.rng = np.random.default_rng([self.seed, 2])
-        self.sampler = Sampler(self.seed, len(system.components), system.dependence)
+        self.sampler = Sampler(self.seed, len(system.components), system.dependence, draws)
         self.t = self.start = clock(system.start)
         self.end = clock(system.end)
         if self.end <= self.start:
@@ -173,15 +180,18 @@ class _Engine:
     def elapse(self, until):
         if self.down:
             self.totals.downtime += until - self.t
+        if self.down and self.track_periods:
             for j in range(self.period(self.t), self.period(until) + 1):
                 left = max(self.t, self.start + (j - 1) * self.cfg.period)
                 right = min(until, self.start + j * self.cfg.period)
                 self.periods[j].downtime += max(right - left, 0)
         self.t = until
-        self.current = self.periods[self.period(self.t)]
+        self.current = self.periods[self.period(self.t)] if self.track_periods else None
 
     def charge(self, u, kind, cost=0):
         for r in (u.stats, self.totals, self.current):
+            if r is None:
+                continue
             setattr(r, kind, getattr(r, kind) + 1)
             if kind == "failures":
                 r.failure_cost += cost
@@ -329,8 +339,9 @@ class _Engine:
         )
         band = bisect_right(self.cfg.bands, self.performance)
         if failure and not self.failed:
-            for r in (self.totals, self.current):
-                r.system_failures += 1
+            self.totals.system_failures += 1
+            if self.track_periods:
+                self.current.system_failures += 1
             if self.first is None:
                 self.first = self.t
             self.outage_id = self.emit("E03", parents=parents)
@@ -461,7 +472,8 @@ class _Engine:
             return {}
         actions = {}
         self.totals.visits += 1
-        self.current.visits += 1
+        if self.track_periods:
+            self.current.visits += 1
         event_id = self.log.seq + 1
         for i in sorted(ready):
             p, epoch = ready[i]
@@ -473,7 +485,8 @@ class _Engine:
                 y += p.error(self.rng, true, self.t)
             if not isfinite(y):
                 raise ValueError("Non-finite measurement")
-            reading = Reading(self.t, u.part.name, float(y), u.last)
+            if p.decide or p.next_time:
+                reading = Reading(self.t, u.part.name, float(y), u.last)
             action = (
                 p.decide(reading)
                 if p.decide
@@ -505,6 +518,9 @@ class _Engine:
                 t = p.next_time(reading, self.rng)
                 if t is not None:
                     self.schedule(t, "visit", (i, epoch), future=True)
+        if self.log.level == Level.NONE:
+            self.log.seq += 1
+            return actions
         replacements = sum(a == "replace" for a, _ in actions.values())
         self.emit(
             "E08",
@@ -516,6 +532,8 @@ class _Engine:
         return actions
 
     def work(self, actions):
+        if not actions:
+            return
         groups = defaultdict(list)
         for i, (action, parent) in sorted(actions.items()):
             if action == "none":
@@ -645,6 +663,8 @@ class _Engine:
         )
         components = {}
         for u in self.units:
+            if self.component_ids is not None and u.part.name not in self.component_ids:
+                continue
             u.advance(self.t)
             components[u.part.name] = dict(
                 u.stats.as_dict(),
@@ -657,7 +677,11 @@ class _Engine:
                 last_inspection=u.last_time,
                 last_measurement=u.last,
             )
-        periods = {j: self.periods[j].as_dict() for j in range(1, self.period(self.t) + 1)}
+        periods = {}
+        if self.track_periods:
+            last = self.period(self.t)
+            ids = range(1, last + 1) if self.period_ids is None else self.period_ids
+            periods = {j: self.periods[j].as_dict() for j in ids if j <= last}
         return Result(
             data,
             components,

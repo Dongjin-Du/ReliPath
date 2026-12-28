@@ -1,12 +1,12 @@
-# Single-run reliability simulation
+# Monte Carlo reliability simulation
 
-Simulate one path through a repairable system, from installation to the end of observation. Each failure is processed at its event time, even when several replacements occur between inspections.
+Simulate repeated lifetimes of a repairable system under a maintenance policy. The discrete-event engine processes each failure at its event time, including multiple replacements between inspections.
 
 [输入 API 手册](docs/input-api.zh-CN.md) · [基座手册与事件字典](docs/manual.zh-CN.md) · [Input workbench](Input_Workbench.ipynb) · [Single-run walkthrough](Single_Run.ipynb)
 
 ## Build a project locally
 
-Download this branch and open [Input_Workbench.ipynb](Input_Workbench.ipynb) in a local Jupyter session. Alternatively, install with `python -m pip install .` and start the editor with `python -m reliability_core.inputs`. The browser interface runs on loopback and includes a synthetic project, a [downloadable Excel template](reliability_core/inputs/assets/template.xlsx), JSON import and export, and a single-run preview.
+Download this branch and open [Input_Workbench.ipynb](Input_Workbench.ipynb) in a local Jupyter session. Alternatively, install with `python -m pip install .` and start the editor with `python -m reliability_core.inputs`. The local browser interface includes a synthetic project, a [downloadable Excel template](reliability_core/inputs/assets/template.xlsx), JSON import and export, a single-run preview and a batch dashboard with downloadable per-path CSV.
 
 The editor, Excel reader and Python API share one compiler. Fit positive lifetime models with right censoring, compare them using binned Jensen–Shannon divergence, then inspect the component settings and dependence matrix before sampling. You can supply a table of pairwise correlations, a spatial kernel or a custom joint sampler.
 
@@ -19,6 +19,26 @@ print(project.run().summary)
 ```
 
 Use `prepare(load_excel("project.xlsx"))` with `load_excel` imported from `reliability_core.inputs` to read a completed template. The planned sample size is separate from the single path executed by `run()`. A ranking based on the same data used for fitting is a screening tool. Validate the model and tail behavior independently.
+
+## Run a batch and inspect individual paths
+
+```python
+from reliability_core import Outputs
+from reliability_core.inputs import example, prepare
+
+project = prepare(example())
+fields = Outputs(summary=("failures", "inspections", "replacements", "total_cost"),
+                 periods=("failures",), period_ids=(1, 5, 10))
+batch = project.run_many(outputs=fields, workers="auto")
+print(batch.records[0])
+print(batch.statistics()["metrics"]["total_cost"])
+print(batch.replay(17).timeline(limit=5))
+batch.to_csv("paths.csv")
+```
+
+The fitted system is reused across M independent paths. Keep each selected scalar in memory, aligned by path ID. Only requested periods and positions appear in the raw records. Replay uses the stored seed and original logging settings. Download CSV before clearing the batch or stopping the local server.
+
+Use `python -m benchmarks.monte_carlo --runs 1000` from the project root to compare full single-run collection, selected fields and automatic parallelism. The benchmark checks every recorded field on every path. See the [execution and statistics guide](docs/input-api.zh-CN.md#batch) for performance settings and censoring conventions.
 
 ## A case you can check by hand
 
@@ -50,7 +70,7 @@ Call `result.timeline(limit=10)` to preview batches, `result.details(event_id)` 
 
 ## Scope and checks
 
-This development branch adds the standalone CPU reference package `reliability_core`. It prepares project inputs and simulates one path. Statistical inference across paths, optimization and hardware acceleration are separate work. Validate physical assumptions before using any results for an engineering decision.
+This development branch adds the CPU package `reliability_core` for input preparation, event simulation, Monte Carlo execution and statistics. The fixed-horizon system failure estimate uses an exact one-sided binomial upper limit. Validate physical assumptions and model uncertainty independently. Automated policy search and GPU execution remain separate work.
 
 Install with `python -m pip install ".[test]"` and run `python -m pytest -q`. Tests cover event clocks, logging invariance, topology, conditional lifetimes, correlated draws, recovery, snapshots, branching and an analytical exponential survival benchmark.
 

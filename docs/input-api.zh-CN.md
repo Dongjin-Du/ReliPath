@@ -1,10 +1,10 @@
 # 可靠性模拟 · 输入 API 手册
 
-**开发版 0.1.0.dev1　|　Python 3.10 及以上　|　Excel、浏览器与 Python 共用同一套输入规则**
+**开发版 0.1.0.dev2　|　Python 3.10 及以上　|　Excel、浏览器与 Python 共用同一套输入规则**
 
 把结构、寿命和维护假设交给 `prepare`，得到可以直接模拟的 `System`、一次试跑所需的选项和供人核对的报告。拟合、输入检查与模拟分别执行。只点“检查输入”不会抽取一次系统寿命。
 
-[开始使用](#start) · [字段与优先级](#schema) · [寿命与散度](#lifetime) · [相关性与函数](#dependence) · [结构与事故](#structure) · [检测与维修](#maintenance) · [维护阶段](#stages) · [样本量](#plan) · [API 与输出](#api) · [排错](#errors)
+[开始使用](#start) · [字段与优先级](#schema) · [寿命与散度](#lifetime) · [相关性与函数](#dependence) · [结构与事故](#structure) · [检测与维修](#maintenance) · [维护阶段](#stages) · [样本量](#plan) · [API 与输出](#api) · [排错](#errors) · [批量执行与统计](#batch)
 
 <a id="start"></a>
 ## 01　从三段管线开始
@@ -21,7 +21,7 @@ python -m reliability_core.inputs
 浏览器没有自动打开时，使用程序打印的 `http://127.0.0.1:端口/`。命令行用 Ctrl+C 停止服务。网页只监听本机，适用于在自己电脑上运行的 Python。远程 Notebook 的本机地址属于远程电脑。
 
 1. 首次打开显示合成示例。点“检查输入”，确认部件顺序、样本数、秩相关矩阵、各位置的检测间隔和费用。
-2. 点“试跑一次”。检查系统故障、部件失效、换新、延寿、检测及费用。展开事件记录可读前 15 个批次。页面上的 M 表示计划样本量，本次只跑一条路径。
+2. 点“试跑一次”。检查系统故障、部件失效、换新、延寿、检测及费用。展开事件记录可读前 15 个批次。页面上的 M 表示计划样本量，本次只跑一条路径。要执行全部 M 次，点“批量模拟”并选择输出，见第 11 节。
 3. 用“新建”开始自己的项目，起始示范值是一件固定寿命为 10 年的部件，任务期 50 年。逐项替换为你的工程数据。用“保存 JSON”留档，之后可以导入继续编辑。关闭前请主动保存。
 4. 网页接受已填写的模板和项目 JSON。Excel 负责批量录入，JSON 保存网页修改。网页不会回写原始工作簿。
 
@@ -399,4 +399,105 @@ assert custom.run().summary["replacements"] == 0
 | 更改输入后结果不同 | 保存实际种子、模型参数、Python 及 NumPy/SciPy 版本和回调。特征分解与优化器在不同平台可能产生差异 |
 | 只看见少量历史行 | 批次合并不减少件次。检查日志等级、提前终止原因与结果筛选。网页只预览前 15 个批次 |
 
-目前覆盖输入预处理、模型比较、样本量规划与单次基座。跨路径的分布汇总、策略搜索和加速计算应单独验证后再用于工程决策。
+<a id="batch"></a>
+## 11　执行 M 次、查看分布与导出原始记录
+
+**网页操作。** 点“批量模拟”，填写路径数 M、主种子和进程数。若系统设置有目标概率，M 由第 08 节的规划公式决定，可先点“检查输入”查看计划。选择系统汇总项，还可以展开分部件、分时段，勾选指标并填写编号列表。点击“开始模拟”后可以到其他章节继续查看项目。
+
+提交时的输入固定下来，之后的编辑不会改变正在运行的批次。完成后，网页显示实际的路径数、耗时、进程数、经验分布、同名指标统计和原始记录预览。切换下拉框或点击统计表的指标名，可以更换分布图。若关心每一年内的费用，选“分时段 → 总费用”，汇总间隔设为 1 年，时段编号留空。
+
+服务在本机内存中保存一批结果，刷新页面可以重新查看这批结果。网页上的项目草稿不会随结果自动恢复。请在刷新前保存项目 JSON，并在清除批次、重启服务或关闭 Notebook 内核前下载 CSV。取消后只保留状态，未完成批次不参与推断。完成计算后，启动服务的 Notebook 可直接通过 `editor.batch` 访问同一份 Batch，无需重新执行。尚未完成或已清除时该属性为 None。
+
+### 选列和记录格式
+
+```python
+from reliability_core import Outputs, execute, summarize
+from reliability_core.inputs import example, prepare
+
+p = prepare(example())
+fields = Outputs(
+    summary=("failures", "system_failures", "replacements", "inspections", "total_cost"),
+    components=("failures", "remaining"), component_ids=("P1", "P3"),
+    periods=("inspections", "total_cost"), period_ids=(1, 5, 10)
+)
+batch = execute(p, outputs=fields, runs=100, workers="auto")
+assert len(batch.records) == 100
+row = batch.records[16]
+assert row["run_id"] == 17
+single = batch.replay(17)
+assert single.summary["total_cost"] == row["total_cost"]
+assert single.components["P3"]["remaining"] == row["component[P3].remaining"]
+assert single.periods[5]["inspections"] == row["period[5].inspections"]
+report = summarize(batch)
+print(report["metrics"]["total_cost"])
+print(report["risk"])
+batch.to_csv("paths.csv")
+```
+
+每条路径在 `batch.records` 中保存为一份独立的字典，按 1 到 M 的顺序排列。字典的同名键构成跨路径的一列。不要单独打乱或排序其中一列，否则会破坏费用、检测次数和故障次数之间的配对关系。
+
+| 选项 | 如何填写 |
+|---|---|
+| `summary` | 系统指标名列表。默认包括 system_failures、failures、replacements、extensions、inspections、total_cost、downtime、availability、first_failure_time |
+| `components` | 逐位置记录的字段列表，默认空。可选各类件次、费用、downtime、instance、installed、state、age、limit、remaining、last_inspection、last_measurement |
+| `component_ids` | 已配置的位置名，例如 P1、P3。省略表示所有位置 |
+| `periods` | 逐时段记录的字段列表，默认空。可选各类件次、费用、downtime、system_failures、visits |
+| `period_ids` | 从 1 起算的整数区间编号，省略表示所有时段。第 1 段含起点，以后为左开右闭区间 |
+
+所有可选的字段名见 `reliability_core.outputs` 的 `SUMMARY`、`COMPONENT`、`PERIOD`。若只需要系统层面的少数值，可简写为 `p.run_many(outputs=["failures", "total_cost"])`。只记录部件或时段时设置 `summary=()`。没有选中的字段不会占用每条原始记录的空间。
+
+**五个保留字段** 为 run_id、seed、end_time、termination_reason、censored。censored 为真表示截至本次停止时尚未观察到首次系统故障。组件字段和时段字段带前缀，例如 `component[P1].failures`、`period[5].total_cost`。达到预计终点前已停止的路径，未到达时段记为 None，CSV 中留空。已到达但无事件的时段计为 0。停止所在时段可能只覆盖部分时间。设置 max_failures=0 后，故障即停的累计费用不代表完整任务期的费用。
+
+CSV 以 UTF-8 BOM 编码，列头为上述字段名，第一行之后每行一个样本，含中文、逗号或引号的内容由标准 CSV 规则处理。以公式前缀开头的文本在导出时加单引号保护，内存中的原文不变。CSV 按块写出，执行期间不自动写入磁盘。重跑还应保留原始配置、依赖版本和自定义代码。
+
+### 执行器参数
+
+`p.run_many(**options)` 与 `execute(p, **options)` 等效，返回 Batch。参数 p 来自 `prepare(spec)`。每批只预处理一次，拟合出的模型固定供所有路径使用。如果希望传播参数估计的不确定性，请在基座层配置 Factory 或抽样方案。
+
+| 关键字 | 默认值 | 含义 |
+|---|---|---|
+| `runs` | None | 使用计划的 M。显式传入正整数会覆盖本次样本量，统计按实际路径数计算 |
+| `outputs` | None | 使用默认九个指标。也可传 Outputs 或系统指标列表 |
+| `workers` | auto | 自动选择 CPU 进程数。1 为单进程，正整数可手动指定上限 |
+| `chunk_size` | None | 每个并行任务处理的路径数，默认按耗时和任务量调整，手填时必须是正整数 |
+| `progress` | None | 父进程按 `progress(completed, total)` 回报，首个值是 0。并行时按块递增 |
+| `cancelled` | None | 无参函数返回真时请求停止，抛出 concurrent.futures.CancelledError |
+| `optimized` | True | 普通批量只计算需要的输出，不生成详细事件日志和快照。False 使用完整单次模拟再取列 |
+| `extra` | None | 自定义列名到回调的字典，回调接收完整 Result，返回单个数值、布尔、文本或 None。会启用完整单次模拟 |
+
+```python
+from reliability_core.inputs import prepare
+
+p = prepare({"system": {"n": 1, "end": 11, "seed": 42, "runs": 4},
+             "defaults": {"family": "fixed", "p1": 3, "failure_cost": 10}})
+batch = p.run_many(outputs=["total_cost"], workers=1,
+                   extra={"over_budget": lambda r: r.summary["total_cost"] > 25})
+assert all(row["total_cost"] == 30 and row["over_budget"] for row in batch.records)
+print(batch.statistics()["metrics"]["over_budget"])
+```
+
+`batch.metrics` 保存统计列名，`batch.project` 保留本次项目，`batch.workers` 为采用的进程数。`batch.elapsed` 记录执行耗时，含进程启动和汇集，不含前置拟合、后处理或写 CSV。`batch.replay(run_id)` 按保存的种子和原项目的日志等级与快照设置重建一条完整路径，适合追溯费用最高的一次事故。第一条路径使用主种子，后续种子从独立的 NumPy 随机流依次派生并查重。改变进程数、分块、选列或增大 M 不改变已有编号的种子。用户回调必须使用传入的随机源，避免依赖可变全局状态和执行先后顺序。
+
+### 如何读后处理报告
+
+`batch.statistics(confidence=0.95)` 或 `summarize(batch, confidence=0.95)` 读取内存中的原始记录。省略 confidence 时沿用计划中的置信水平，无计划值时用 0.95。结果包含 n、metrics、risk 和 termination。termination 是各终止原因的频数及占比。
+
+| 返回值 | 解释 |
+|---|---|
+| `metrics[列名].n`、`missing` | 有效条数与缺失条数。全缺失标为 empty，不补成零 |
+| `mean`、`std`、`se` | 有效值的均值、分母为 n−1 的样本标准差、均值标准误 std/√n。只有一条有效记录时后两者留空 |
+| `min`、`p05`、`median`、`p95`、`max` | 极值与线性插值的经验分位数。P05 到 P95 描述路径差异，不能当作均值的置信区间 |
+| `frequencies`、`histogram` | 分类和小范围整数列给出频数与占比，连续列给出分箱边界和计数。图中区间左闭右开，最末一格含右端点 |
+| `risk.hits`、`probability` | 至少发生一次系统故障的路径数及其占比，一条路径多次故障仍只贡献一次 |
+| `risk.early`、`unknown` | 提前停止的路径数，其中未观察到任何系统故障的条数。后者非零时整批任务期概率和上限留空 |
+| `risk.upper`、`below_target` | 单侧 Clopper–Pearson 精确二项上限。设置目标后标出上限是否严格小于该值 |
+
+若 k 条路径观察到系统故障，0 < k < M 时单侧上限取 Beta(k+1, M−k) 分布在置信水平处的分位数。k=0 时采用第 08 节公式，k=M 时上限为 1。假设任务期结局完整可判、策略固定、各路径独立同分布。首次故障时刻的均值与分位数只针对观测到故障的路径，不能用它们替代包含右删失样本的总体寿命估计。提前停算会改变成本、件次和时段统计的解释。
+
+### 本地性能与资源
+
+自动模式最多探测 8 条真实路径，计时样本也进入最终记录。短任务避免启动额外进程。长任务最多使用本机可用的 8 个 CPU 进程，子进程内限制常见数值库的线程数，减少嵌套并行开销。自定义回调需要能被子进程序列化，使用本地资源句柄时优先选单进程。为核对加速路径，安装后在源码根目录运行 `python -m benchmarks.monte_carlo --runs 1000`，脚本逐条比较完整单次计算、优化单进程与自动模式的原始结果。
+
+内存占用随路径数和选中列数增长。网页单批上限为 200,000 条路径、2,000 列、4,000,000 个单元格，三个条件同时适用。每条路径还受 10,000 个汇总区间及按事件批次检查的 50,000 件次操作上限约束。大系统建议先勾选必要的指标和少数关键位置。Python 端可自行分配资源。
+
+本机接口 `POST /batch` 接收 project、outputs 和 workers，`GET /batch` 返回进度或统计摘要。`GET /batch/{id}/raw.csv` 下载完整原始表。`POST /batch/cancel`、`POST /batch/clear` 接收含 id 的 JSON 字典。启动新批次前请先导出并清除旧批次。该接口仅面向本机使用。

@@ -44,7 +44,7 @@ SYSTEM = {
     "kernel": ("空间函数", ["exponential", "gaussian"], "指数衰减或高斯衰减"),
     "seed": ("随机种子", "int", "留空自动生成，重跑请保存该值"),
     "level": ("日志等级", ["NONE", "CRITICAL", "STANDARD", "DETAILED", "DEBUG"], "默认按批次记录"),
-    "runs": ("计划样本量 M", "int", "只规划，网页每次试跑一条路径"),
+    "runs": ("计划样本量 M", "int", "批量模拟按此值运行，试跑只执行一条路径"),
     "target": ("目标概率", "float", "留空使用 M。填写后按零事故计算 M"),
     "confidence": ("单侧置信水平", "float", "仅填写目标概率时使用，默认 0.95"),
     "snapshots": ("快照时刻", "text", "多个时刻用英文逗号分开"),

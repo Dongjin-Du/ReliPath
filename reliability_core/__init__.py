@@ -1,6 +1,7 @@
-"""Single-run reliability and maintenance simulation."""
+"""Discrete-event and Monte Carlo simulation of repairable systems."""
 
 from .engine import Snapshot, simulate
+from .executor import Batch, execute
 from .lifetime import Empirical, Factory, GaussianCopula
 from .models import (
     Component,
@@ -18,9 +19,15 @@ from .models import (
     parallel,
     series,
 )
+from .outputs import Outputs
+from .postprocess import summarize
 from .records import CODES, Event, Level, Result
 
 __all__ = [
+    "Batch",
+    "Outputs",
+    "execute",
+    "summarize",
     "CODES",
     "Component",
     "Cost",

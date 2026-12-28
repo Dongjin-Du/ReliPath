@@ -24,7 +24,7 @@ const families = {
   fixed: ["固定寿命"], weibull:["形状 k","尺度 λ"], lognormal:["对数均值 μ","对数标准差 σ"],
   exponential:["失效率 λ"], gamma:["形状 a","尺度 θ"], fatigue:["形状 α","尺度 β"], normal:["均值 μ","标准差 σ"]
 };
-const titles = {system:"系统设置",defaults:"部件默认",report:"检查与试跑"};
+const titles = {system:"系统设置",defaults:"部件默认",report:"检查与试跑",batch:"批量模拟"};
 const hints = {
   system:"从时间和系统结构开始。坐标、寿命数据和维护阶段可在左侧各表填写。",
   defaults:"以下值适用于全部部件。组别或单件差异请填入局部设置。"
@@ -53,7 +53,7 @@ function switchTo(key) {
 }
 function nav() {
   $("tabs").replaceChildren();
-  const keys = ["system","defaults",...Object.keys(schema.tables),"report"];
+  const keys = ["system","defaults",...Object.keys(schema.tables),"report","batch"];
   keys.forEach((key,i)=>{
     const button = el("button",undefined,key===active?"selected":"");
     button.append(el("span",String(i+1).padStart(2,"0")),titles[key]);
@@ -210,10 +210,12 @@ function report() {
 }
 function render() {
   nav();editor.replaceChildren();
+  $("batch").hidden=active==="batch";
   const title=el("div",undefined,"title");
   title.append(el("h2",titles[active]));
   if (schema.tables[active]) title.append(el("small",data[active].length+" 条记录"));
   editor.append(title);
+  if (active==="batch") return renderBatch();
   if (active==="report") return report();
   editor.append(el("p",hints[active]||schema.tables[active][1],"hint"));
   if (sections[active]) fields(); else grid();
@@ -230,6 +232,10 @@ function start(project,source) {
   const rows=[project.system,project.defaults,...Object.keys(schema.tables).flatMap(k=>project[k])];
   if (rows.some(row=>!row||typeof row!=="object"||Array.isArray(row))) throw Error("项目字段格式错误");
   data=project;
+  if (selection) {
+    delete selection.component_ids;
+    delete selection.period_ids;
+  }
   $("source").textContent=source;
   changed();dirty=false;$("state").textContent="待检查";
   switchTo("system");
@@ -260,11 +266,14 @@ async function check(route) {
   } finally {busy=false;document.querySelector("main").inert=false;}
 }
 async function init() {
-  ({schema,example}=await (await fetch("/schema")).json());
+  ({schema,example,outputs:catalog}=await (await fetch("/schema")).json());
+  selection={summary:[...catalog.defaults],components:[],periods:[]};
   for (const [key,x] of Object.entries(schema.tables)) titles[key]=x[0];
   start(structuredClone(example),"合成示例");
   $("prepare").onclick=()=>check("/prepare");
   $("run").onclick=()=>check("/run");
+  $("batch").onclick=()=>switchTo("batch");
+  restoreBatch();
   const proceed=()=>!dirty||confirm("当前修改尚未保存，继续将覆盖输入。");
   $("fresh").onclick=()=>{if(proceed()) start({system:{n:1,end:50,time_unit:"年",topology:"series",mode:"independent"},
     defaults:{family:"fixed",p1:10}},"新建项目");};

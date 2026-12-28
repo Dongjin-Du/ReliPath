@@ -25,6 +25,12 @@ class Prepared:
     report: dict
     matrix: np.ndarray | None
 
+    def run_many(self, **options):
+        """Run the plan with the same options as reliability_core.execute."""
+        from ..executor import execute
+
+        return execute(self, **options)
+
     def run(self, *, seed=None):
         """One trajectory. Omit seed to replay this plan's first path."""
         return simulate(

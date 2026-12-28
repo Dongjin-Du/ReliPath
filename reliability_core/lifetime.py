@@ -74,7 +74,8 @@ class GaussianCopula:
 
 
 class Sampler:
-    def __init__(self, seed, n, dependence):
+    def __init__(self, seed, n, dependence, draws=None):
+        self.draws = draws
         self.rng = np.random.default_rng([seed, 1])
         self.seed, self.n, self.dependence = seed, n, dependence
         self.shared = {}
@@ -102,7 +103,9 @@ class Sampler:
             limit = float(law)
         else:
             u = self.uniform(i, generation)
-            if hasattr(law, "conditional"):
+            if self.draws and id(law) in self.draws:
+                limit = self.draws[id(law)](age, u)
+            elif hasattr(law, "conditional"):
                 limit = law.conditional(age, u)
             else:
                 survival = float(law.sf(age))

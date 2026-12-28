@@ -1,4 +1,4 @@
-"""Local-only, stateless form editor for trusted engineering projects."""
+"""Local-only input editor and in-memory Monte Carlo workbench."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from pathlib import Path
 from markdown import markdown
 
 from .excel import MAX_BYTES, load_excel, template_bytes
+from .jobs import CATALOG, Jobs
 from .preprocess import prepare
 from .schema import SCHEMA, TABLES, example
 
@@ -60,10 +61,19 @@ def _preview(project):
     return {"summary": result.summary, "timeline": result.timeline(limit=15)}
 
 
-def _process(route, payload):
+def _process(route, payload, jobs):
     if route == "/import":
         return load_excel(payload)
     raw = json.loads(payload.decode("utf-8-sig"))
+    if route in {"/batch/cancel", "/batch/clear"}:
+        if not isinstance(raw, dict):
+            raise ValueError("需要批次编号")
+        return jobs.control(route.rsplit("/", 1)[1], raw.get("id"))
+    if route == "/batch":
+        if not isinstance(raw, dict) or set(raw) - {"project", "outputs", "workers"}:
+            raise ValueError("需要 project、outputs、workers")
+        options, workers = raw.get("outputs", {}), raw.get("workers", "auto")
+        raw = raw.get("project")
     if not isinstance(raw, dict) or any(not isinstance(raw.get(k, []), list) for k in TABLES):
         raise ValueError("请选择项目 JSON")
     if len(raw.get("links", [])) > 1024 or sum(len(raw.get(k, [])) for k in TABLES) > 20000:
@@ -73,6 +83,8 @@ def _process(route, payload):
     project = prepare(raw, max_components=512)
     if project.plan.seed >= 2**53 or project.plan.runs >= 2**53:
         raise ValueError("网页端 seed 和 M 需小于 2^53，请用 Python 保留更大整数")
+    if route == "/batch":
+        return jobs.start(project, options, workers)
     response = {"report": project.report}
     if route == "/run":
         response.update(_preview(project))
@@ -118,12 +130,31 @@ class _Handler(BaseHTTPRequestHandler):
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             )
         if self.path == "/schema":
-            return self._send(dict(schema=SCHEMA, example=example()))
+            return self._send(dict(schema=SCHEMA, example=example(), outputs=CATALOG))
+        if self.path == "/batch":
+            return self._send(self.server.jobs.status())
+        if self.path.startswith("/batch/") and self.path.endswith("/raw.csv"):
+            key = self.path[len("/batch/") : -len("/raw.csv")]
+            batch = self.server.jobs.fetch(key)
+            if batch is None:
+                return self.send_error(404)
+            self.send_response(200)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="paths-{key}.csv"')
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            try:
+                self.wfile.writelines(batch.csv_chunks())
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
         if self.path == "/guide":
             return self._send(guide_html(), "text/html; charset=utf-8")
         assets = {
             "/": ("index.html", "text/html"),
             "/app.js": ("app.js", "text/javascript"),
+            "/batch.js": ("batch.js", "text/javascript"),
             "/style.css": ("style.css", "text/css"),
         }
         if self.path not in assets:
@@ -136,7 +167,14 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._valid():
             return self.send_error(403)
-        if self.path not in {"/prepare", "/run", "/import"}:
+        if self.path not in {
+            "/prepare",
+            "/run",
+            "/import",
+            "/batch",
+            "/batch/clear",
+            "/batch/cancel",
+        }:
             return self.send_error(404)
         mime = "application/octet-stream" if self.path == "/import" else "application/json"
         if self.headers.get_content_type() != mime:
@@ -147,7 +185,7 @@ class _Handler(BaseHTTPRequestHandler):
                 raise ValueError("文件为空或超过 8 MiB")
             payload = self.rfile.read(size)
             with self.server.lock:
-                response = _process(self.path, payload)
+                response = _process(self.path, payload, self.server.jobs)
             return self._send(response)
         except (ValueError, TypeError, ArithmeticError, RuntimeError, RecursionError) as exc:
             return self._send({"error": str(exc)}, code=400)
@@ -159,10 +197,18 @@ class Editor(ThreadingHTTPServer):
     def __init__(self, port):
         super().__init__(("127.0.0.1", port), _Handler)
         self.lock = threading.Lock()
+        self.jobs = Jobs()
         self.url = f"http://127.0.0.1:{self.server_port}/"
+
+    @property
+    def batch(self):
+        """The last completed web batch, also accessible from the launching notebook."""
+        with self.jobs.lock:
+            return self.jobs.batch
 
     def close(self):
         self.shutdown()
+        self.jobs.close()
         self.server_close()
 
 

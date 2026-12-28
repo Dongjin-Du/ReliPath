@@ -67,3 +67,25 @@ summary{cursor:pointer;color:var(--teal);margin:10px 0}
 form{padding:18px 15px}.actions{gap:6px}.actions button{font-size:13px;padding:7px}
 .links{width:100%;gap:18px}.wrap{padding-inline:13px}.toolbar{margin:17px 0}h1{font-size:22px}.foot{padding:11px;bottom:0;gap:8px}#state{width:100%}}
 @media(max-width:510px){.fields{grid-template-columns:1fr;gap:14px}}
+.batch-settings,.start-row,.batch-links{margin-top:19px}
+.pick-group{border-top:1px solid var(--border);padding:3px 0}
+.pick-group summary{font-weight:600}
+.pick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px 12px;margin:12px 0 19px}
+.pick-list label{display:flex;gap:9px;align-items:center;padding:5px 8px;border-radius:6px;cursor:pointer}
+.pick-list label:has(:checked){background:#edf6f4;color:#065f59}
+.pick-list input{width:16px;height:16px;margin:0;accent-color:var(--teal);cursor:pointer;flex-shrink:0}
+.download{background:var(--teal);color:white;text-decoration:none;padding:9px 16px;border-radius:7px;font-weight:600;font-size:14px}
+.chart-head{border-top:1px solid var(--border);margin-top:23px;padding-top:14px}
+.chart-head select{width:min(320px,100%)}
+.chart-head h3{margin:0}
+.histogram{overflow:auto;max-height:340px;margin-top:12px;background:#f6f9fa;border-radius:8px;padding:12px}
+.bar-row{display:grid;grid-template-columns:minmax(110px,1fr) 2fr minmax(130px,1fr);gap:12px;align-items:center;margin:6px 0;font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bar-row span:last-child{text-align:right}
+.track{background:#e2ebed;border-radius:3px}
+.fill{height:14px;border-radius:3px;background:#158376}
+td .metric-link{padding:2px 0;background:transparent;color:var(--teal);text-align:left}
+td .metric-link:hover{text-decoration:underline}
+progress{accent-color:var(--teal);width:100%;height:20px}
+progress+p{margin:10px 0 20px}
+@media(max-width:740px){.bar-row{grid-template-columns:1fr 1fr;gap:3px}.track{grid-row:2;grid-column:1 / -1}.bar-row span:last-child{grid-column:2;grid-row:1}.foot button{padding-inline:8px;font-size:13px;margin:0}.foot{gap:6px}}
+@media(max-width:510px){.pick-list{grid-template-columns:1fr 1fr}}
