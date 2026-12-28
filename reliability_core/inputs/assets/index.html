@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>可靠性工作台 · 输入与试跑</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+ <strong><svg width="37" height="30" viewBox="0 0 41 30" aria-hidden="true">
+ <path d="M2 15H9L15 5H26L32 15H39M9 15L15 25H26L32 15M9 15H32" stroke="#67d9bc" stroke-width="2" fill="none"/>
+ <g fill="#fff"><circle cx="9" cy="15" r="3.7"/><circle cx="32" cy="15" r="3.7"/><circle cx="20.5" cy="5" r="3"/><circle cx="20.5" cy="25" r="3"/></g></svg>
+ 可靠性工作台</strong>
+ <span class="local">● 本地运行</span>
+ <div class="links"><a href="/guide" target="_blank" rel="noopener">输入 API 手册 ↗</a>
+ <a href="/template.xlsx" download>下载 Excel 模板 ↓</a></div>
+</div></header>
+<main class="wrap">
+ <div class="toolbar"><div><small id="source">合成示例</small>
+ <h1 id="project">输入项目</h1></div>
+ <div class="actions">
+ <button id="fresh">新建</button><button id="reset">载入示例</button>
+ <input hidden type="file" id="file" accept=".xlsx,.json">
+ <button id="load">导入 Excel / JSON</button>
+ <button id="save">保存 JSON</button>
+ </div></div>
+ <div class="layout">
+ <aside><nav id="tabs" aria-label="输入章节"></nav>
+ <p class="subnote">数据在本机处理。关闭网页前请保存 JSON，重新导入即可继续。</p></aside>
+ <div class="work">
+ <div id="notice" role="status" hidden></div>
+ <form id="editor" autocomplete="off"></form>
+ <div class="foot">
+ <div id="state" aria-live="polite">就绪</div>
+ <button id="prepare">检查输入</button>
+ <button id="run" class="primary">试跑一次 ▷</button>
+ </div></div>
+ </div>
+</main>
+</body></html>

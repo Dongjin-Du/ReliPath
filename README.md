@@ -2,7 +2,23 @@
 
 Simulate one path through a repairable system, from installation to the end of observation. Each failure is processed at its event time, even when several replacements occur between inspections.
 
-[中文使用手册与事件字典](docs/manual.zh-CN.md) · [Interactive walkthrough](Single_Run.ipynb) · [Acceptance tests](tests/test_history.py)
+[输入 API 手册](docs/input-api.zh-CN.md) · [基座手册与事件字典](docs/manual.zh-CN.md) · [Input workbench](Input_Workbench.ipynb) · [Single-run walkthrough](Single_Run.ipynb)
+
+## Build a project locally
+
+Download this branch and open [Input_Workbench.ipynb](Input_Workbench.ipynb) in a local Jupyter session. Alternatively, install with `python -m pip install .` and start the editor with `python -m reliability_core.inputs`. The browser interface runs on loopback and includes a synthetic project, a [downloadable Excel template](reliability_core/inputs/assets/template.xlsx), JSON import and export, and a single-run preview.
+
+The editor, Excel reader and Python API share one compiler. Fit positive lifetime models with right censoring, compare them using binned Jensen–Shannon divergence, then inspect the component settings and dependence matrix before sampling. You can supply a table of pairwise correlations, a spatial kernel or a custom joint sampler.
+
+```python
+from reliability_core.inputs import example, prepare
+
+project = prepare(example())
+print(project.report["fits"]["S1"]["ranking"][0])
+print(project.run().summary)
+```
+
+Use `prepare(load_excel("project.xlsx"))` with `load_excel` imported from `reliability_core.inputs` to read a completed template. The planned sample size is separate from the single path executed by `run()`. A ranking based on the same data used for fitting is a screening tool. Validate the model and tail behavior independently.
 
 ## A case you can check by hand
 
@@ -34,7 +50,7 @@ Call `result.timeline(limit=10)` to preview batches, `result.details(event_id)` 
 
 ## Scope and checks
 
-This development branch adds the standalone CPU reference package `reliability_core`. It simulates one path. Model fitting, statistical inference across paths, optimization and hardware acceleration are separate work. Validate physical assumptions before using any results for an engineering decision.
+This development branch adds the standalone CPU reference package `reliability_core`. It prepares project inputs and simulates one path. Statistical inference across paths, optimization and hardware acceleration are separate work. Validate physical assumptions before using any results for an engineering decision.
 
 Install with `python -m pip install ".[test]"` and run `python -m pytest -q`. Tests cover event clocks, logging invariance, topology, conditional lifetimes, correlated draws, recovery, snapshots, branching and an analytical exponential survival benchmark.
 
