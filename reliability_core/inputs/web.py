@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import secrets
 import threading
 import time
 import webbrowser
@@ -130,7 +131,14 @@ class _Handler(BaseHTTPRequestHandler):
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             )
         if self.path == "/schema":
-            return self._send(dict(schema=SCHEMA, example=example(), outputs=CATALOG))
+            return self._send(
+                dict(
+                    schema=SCHEMA,
+                    example=example(),
+                    outputs=CATALOG,
+                    exit_token=self.server.exit_token,
+                )
+            )
         if self.path == "/batch":
             return self._send(self.server.jobs.status())
         if self.path.startswith("/batch/") and self.path.endswith("/raw.csv"):
@@ -167,6 +175,14 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._valid():
             return self.send_error(403)
+        if self.path == "/exit" and self.server.on_exit is not None:
+            # Only a page from this particular desktop session can request exit.
+            token = self.headers.get("X-Workbench-Token", "")
+            if not token.isascii() or not secrets.compare_digest(token, self.server.exit_token):
+                return self.send_error(403)
+            self._send({"closing": True})
+            self.server.on_exit()
+            return
         if self.path not in {
             "/prepare",
             "/run",
@@ -194,8 +210,10 @@ class _Handler(BaseHTTPRequestHandler):
 class Editor(ThreadingHTTPServer):
     """Loopback only. close() stops the background server started by launch()."""
 
-    def __init__(self, port):
+    def __init__(self, port, on_exit=None):
         super().__init__(("127.0.0.1", port), _Handler)
+        self.on_exit = on_exit
+        self.exit_token = secrets.token_hex(24) if on_exit is not None else None
         self.lock = threading.Lock()
         self.jobs = Jobs()
         self.url = f"http://127.0.0.1:{self.server_port}/"
@@ -212,9 +230,9 @@ class Editor(ThreadingHTTPServer):
         self.server_close()
 
 
-def launch(*, port=0, open_browser=True):
+def launch(*, port=0, open_browser=True, on_exit=None):
     """Start a local editor from Python or Jupyter. Return the server handle."""
-    editor = Editor(port)
+    editor = Editor(port, on_exit=on_exit)
     threading.Thread(target=editor.serve_forever, daemon=True).start()
     if open_browser:
         webbrowser.open(editor.url)

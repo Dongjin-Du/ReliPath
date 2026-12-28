@@ -266,7 +266,23 @@ async function check(route) {
   } finally {busy=false;document.querySelector("main").inert=false;}
 }
 async function init() {
-  ({schema,example,outputs:catalog}=await (await fetch("/schema")).json());
+  const config=await (await fetch("/schema")).json();
+  ({schema,example,outputs:catalog}=config);
+  if (config.exit_token) {
+    $("exit").hidden=false;
+    $("exit").onclick=async()=>{
+      if(!confirm("确定退出可靠性工作台？正在运行的计算会停止，未保存的输入和批次数据将丢失。")) return;
+      try {
+        const res=await fetch("/exit",{method:"POST",headers:{"X-Workbench-Token":config.exit_token}});
+        if(!res.ok) throw Error("无法退出");
+        clearTimeout(timer);
+        window.onbeforeunload=null;
+        const panel=el("main",undefined,"ended");
+        panel.append(el("h1","已请求退出工作台"),el("p","现在可以关闭这个标签页。下次使用时，请双击 PipelineScheduler.exe。"));
+        document.body.replaceChildren(panel);
+      } catch {alert("请通过 Pipeline Scheduler 启动窗口退出程序。");}
+    };
+  }
   selection={summary:[...catalog.defaults],components:[],periods:[]};
   for (const [key,x] of Object.entries(schema.tables)) titles[key]=x[0];
   start(structuredClone(example),"合成示例");
