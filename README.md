@@ -2,9 +2,13 @@
 
 **Monte Carlo reliability and maintenance simulation for repairable systems**
 
-Can two systems have 100% availability when one failed three times and the other never failed? [Try the two inspection policies](#check-the-model-by-hand), then simulate a fleet of components with uncertain lifetimes. Compare failure risk, maintenance costs and downtime over the same service horizon.
+Use ReliPath to compare inspection schedules, estimate the probability of a system failure and see what each maintenance policy costs. Run it locally in a browser or call the Python API.
 
 [**Download Windows x64 ZIP · 53 MiB**](https://raw.githubusercontent.com/Dongjin-Du/ReliPath/downloads/relipath-0.1.0-dev3-Windows-x64.zip) · [SHA-256](https://raw.githubusercontent.com/Dongjin-Du/ReliPath/downloads/SHA256SUMS.txt) · [Release notes](https://github.com/Dongjin-Du/ReliPath/releases/tag/v0.1.0-dev3) · [Excel template](reliability_core/inputs/assets/template.xlsx)
+
+**How can two policies both deliver 100% availability when one has three failures?** With instantaneous replacements, neither policy loses operating time. [Run this 11-year example](#check-the-model-by-hand) to see how inspection timing changes failures and cost.
+
+![A three-year component fails in years 3, 6 and 9 under policy A. Policy B replaces it every two years before failure. The synthetic costs are 33,100 and 5,500.](docs/inspection-policies.svg)
 
 ## Start here
 
@@ -15,9 +19,9 @@ Can two systems have 100% availability when one failed three times and the other
 | Fit lifetimes, specify dependence and run batches | [Input and batch guide](docs/input-api.en.md) | [Input and batch guide](docs/input-api.zh-CN.md) |
 | Trace failures, inspections, repairs and policy changes | [Single-run guide](docs/manual.en.md) | [Single-run guide](docs/manual.zh-CN.md) |
 
-**Offline reading.** Open `relipath-guide.html` from the extracted ZIP, or select the [bilingual HTML manual](docs/relipath-guide.html) on GitHub and choose **Download raw file**. Open the saved file in your browser. It includes both guides, the worked examples, two importable projects and the Excel template. Use the language switch to keep your place.
+**Windows 10 or 11, x64.** Extract the entire portable ZIP, keep `runtime` beside `relipath.exe` and double-click the executable. The unsigned preview opens a Chinese-language interface in your default browser. The English quick start maps the buttons to their on-screen labels. GitHub's source archives do not include the executable.
 
-**Windows 10 or 11, x64.** Extract the entire portable ZIP, keep `runtime` beside `relipath.exe` and double-click the executable. The unsigned preview opens a Chinese-language interface in your default browser. The English quick start maps the buttons to their on-screen labels. The ZIP includes the offline manual, the Excel template and both example projects. Use `SHA256SUMS.txt` for an optional integrity check. GitHub's source archives do not include the executable.
+**Offline manual.** Open `relipath-guide.html` from the extracted ZIP, or choose **Download raw file** on the [manual page](docs/relipath-guide.html) and open the saved file in your browser. It includes the guides, two example projects and an Excel template. Switch languages without losing your place.
 
 **Python 3.10 or newer.** Extract the [source ZIP](https://github.com/Dongjin-Du/ReliPath/archive/refs/heads/main.zip) and run the following commands in the directory containing `pyproject.toml`. You can also use the [input notebook](Input_Workbench.ipynb) or the [single-run notebook](Single_Run.ipynb).
 

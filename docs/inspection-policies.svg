@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 354" width="1000" height="354" role="img" aria-labelledby="title desc">
+  <title id="title">Two inspection policies, each with 100% availability</title>
+  <desc id="desc">A component lasts three years. Policy A replaces it after failures in years 3, 6 and 9 and inspects in year 10. Policy B inspects and replaces it every two years, before failure. Both assume zero work time. Total costs are 33,100 and 5,500.</desc>
+  <defs>
+    <g id="failure" stroke="#b83f25" stroke-width="3.5" stroke-linecap="round">
+      <circle r="9" fill="#fff" stroke-width="2"/>
+      <path d="M-3.2 -3.2L3.2 3.2M-3.2 3.2L3.2 -3.2"/>
+    </g>
+    <rect id="planned" x="-7" y="-7" width="14" height="14" rx="2" fill="#00756c" stroke="#fff" stroke-width="2"/>
+    <circle id="check" r="6" stroke="#34577b" stroke-width="3" fill="#fff"/>
+  </defs>
+  <rect width="1000" height="354" rx="16" fill="#f3f7f8"/>
+  <g font-family="Arial,Helvetica,sans-serif" font-size="17" fill="#142f42">
+    <path d="M0 16Q0 0 16 0H984Q1000 0 1000 16V56H0Z" fill="#112f42"/>
+    <g fill="#fff">
+      <text x="25" y="35" font-size="20" font-weight="bold">Life consumed</text>
+      <use href="#failure" x="237" y="29"/><text x="255" y="35">Failure and replacement</text>
+      <use href="#planned" x="487" y="29"/><text x="506" y="35">Preventive replacement</text>
+      <use href="#check" x="746" y="29"/><text x="764" y="35">Inspection only</text>
+    </g>
+    <g stroke="#d5e0e4" stroke-width="1">
+      <path d="M220 88V284M276 88V284M332 88V284M388 88V284M444 88V284M500 88V284M556 88V284M612 88V284M668 88V284M724 88V284M780 88V284M836 88V284"/>
+      <path d="M220 88H836M220 212H836" stroke-dasharray="5 4" stroke="#95aab3"/>
+      <path d="M220 160H836M220 284H836" stroke="#93acb6"/>
+      <path d="M24 186H976" stroke="#c2d3da"/>
+    </g>
+    <g font-size="16" fill="#496577" text-anchor="end">
+      <text x="203" y="94">100%</text><text x="203" y="166">0%</text>
+      <text x="203" y="218">100%</text><text x="203" y="290">0%</text>
+    </g>
+    <g font-size="22" font-weight="bold">
+      <text x="25" y="115">Policy A</text><text x="25" y="239">Policy B</text>
+    </g>
+    <g fill="#496577">
+      <text x="25" y="143">Every 10 yrs</text><text x="25" y="267">Every 2 yrs</text>
+      <text x="920" y="112" text-anchor="middle">Total cost</text>
+      <text x="920" y="236" text-anchor="middle">Total cost</text>
+    </g>
+    <g font-size="27" font-weight="bold" text-anchor="middle">
+      <text x="920" y="145" fill="#a33820">33,100</text>
+      <text x="920" y="269" fill="#00675e">5,500</text>
+    </g>
+    <path d="M220 160L388 88V160L556 88V160L724 88V160L836 112V160Z" fill="#f5ded6"/>
+    <path d="M220 160L388 88V160L556 88V160L724 88V160L836 112" fill="none" stroke="#be492e" stroke-width="3.5" stroke-linejoin="round"/>
+    <use href="#failure" x="388" y="88"/><use href="#failure" x="556" y="88"/>
+    <use href="#failure" x="724" y="88"/><use href="#check" x="780" y="136"/>
+    <path d="M220 284L332 236V284L444 236V284L556 236V284L668 236V284L780 236V284L836 260V284Z" fill="#cfeae4"/>
+    <path d="M220 284L332 236V284L444 236V284L556 236V284L668 236V284L780 236V284L836 260" fill="none" stroke="#00756c" stroke-width="3.5" stroke-linejoin="round"/>
+    <use href="#planned" x="332" y="236"/><use href="#planned" x="444" y="236"/>
+    <use href="#planned" x="556" y="236"/><use href="#planned" x="668" y="236"/><use href="#planned" x="780" y="236"/>
+    <path d="M0 306H1000" stroke="#d5e0e4"/>
+    <text x="25" y="336" font-weight="bold">Year</text>
+    <g text-anchor="middle" fill="#365365">
+      <text x="220" y="336">0</text><text x="276" y="336">1</text><text x="332" y="336">2</text>
+      <text x="388" y="336">3</text><text x="444" y="336">4</text><text x="500" y="336">5</text>
+      <text x="556" y="336">6</text><text x="612" y="336">7</text><text x="668" y="336">8</text>
+      <text x="724" y="336">9</text><text x="780" y="336">10</text><text x="836" y="336">11</text>
+    </g>
+  </g>
+</svg>
