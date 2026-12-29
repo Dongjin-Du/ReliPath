@@ -115,11 +115,37 @@ def dependence_model(data, index, raw_matrix, kernel, dependence):
     return model, matrix
 
 
-def _network(edges, options):
+def _network(edges, options, index):
     src, dst = (require(options, k, "system") for k in ("source", "sink"))
     nodes = sorted({node for edge in edges for node in edge})
     if src == dst or src not in nodes or dst not in nodes:
         raise ValueError("network 源汇必须是边表中的不同节点")
+    # Only the workbench's reserved terminals use component-labelled vertices.
+    # Hand-written networks use arbitrary vertices and edge labels.
+    if (src, dst) == ("@in", "@out") and all(
+        v in (src, dst) or v.startswith("unit:") for v in nodes
+    ):
+        outgoing, incoming = defaultdict(list), defaultdict(list)
+        for (a, b), gate in edges.items():
+            name = (a if b == dst else b)[5:]
+            if a == dst or b == src or gate != index.get(name):
+                raise ValueError("Invalid diagram connection")
+            outgoing[a].append(b)
+            incoming[b].append(a)
+
+        def reachable(root, adjacency):
+            seen, stack = {root}, [root]
+            while stack:
+                for neighbor in adjacency[stack.pop()]:
+                    if neighbor not in seen:
+                        seen.add(neighbor)
+                        stack.append(neighbor)
+            return seen
+
+        connected = reachable(src, outgoing) & reachable(dst, incoming)
+        missing = [name for name in index if "unit:" + name not in connected]
+        if missing:
+            raise ValueError("Connect each component between IN and OUT: " + ", ".join(missing))
     pos = {node: i for i, node in enumerate(nodes)}
     adjacency = np.full((len(pos), len(pos)), -1, dtype=int)
     for (a, b), i in edges.items():
@@ -161,7 +187,7 @@ def structure_and_events(data, index):
                 raise ValueError(f"{label} 同一事故的位置重复")
             targets.append(name)
     if topology == "network":
-        structure = _network(edges, options)
+        structure = _network(edges, options, index)
     elif topology == "cuts":
         structure = cut_sets(*cuts.values())
     elif topology == "k_of_n":

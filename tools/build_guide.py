@@ -37,6 +37,8 @@ def link(href, key):
         return f'href="#{target}' + (f"--{anchor}" if anchor else "") + '"'
     local = (DOCS / path).resolve()
     relative = local.relative_to(ROOT).as_posix()
+    if local.name == "template-en.xlsx":
+        return f'download="reliability-input-en.xlsx" class="workbook-en" href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{encoded(local)}"'
     if local.suffix == ".xlsx":
         return f'download="reliability-input.xlsx" class="workbook" href="{BLOB}{relative}"'
     if local.suffix == ".json":

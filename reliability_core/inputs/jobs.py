@@ -82,6 +82,22 @@ class Jobs:
             self.info["completed"] = completed
 
     def _run(self, project, selection, workers):
+        count = hits = unknown = 0
+        step = max(1, project.plan.runs // 100)
+        points = []
+
+        def observe(rows):
+            nonlocal count, hits, unknown
+            for record in rows:
+                count += 1
+                hits += not record["censored"]
+                unknown += record["censored"] and record["end_time"] < round(project.system.end, 12)
+                if count % step == 0 or count == project.plan.runs:
+                    points.append([count, None if unknown else hits / count])
+            if (points and count == points[-1][0]) or len(rows) > 1:
+                with self.lock:
+                    self.info["trend"] = list(points)
+
         try:
             guarded = replace(project, system=replace(project.system, stop=_guard))
             batch = execute(
@@ -90,6 +106,7 @@ class Jobs:
                 workers=workers,
                 cancelled=self.stop.is_set,
                 progress=self._progress,
+                _observe=observe,
             )
             batch.project = project
             stats = batch.statistics()

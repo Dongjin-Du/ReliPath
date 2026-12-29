@@ -1,315 +1,703 @@
 "use strict";
-const $ = id => document.getElementById(id);
+const $ = (id) => document.getElementById(id),
+  editor = $("editor");
+const copy = (value) => structuredClone(value);
 function el(tag, text, cls) {
   const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
+  if (text != null) node.textContent = text;
   if (cls) node.className = cls;
   return node;
 }
+function box(cls, ...children) {
+  const node = el("div", null, cls);
+  node.append(...children);
+  return node;
+}
+function svg(tag, attrs = {}, content) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (content != null) node.textContent = content;
+  return node;
+}
+const icons = {
+  play: "M6 3L20 12 6 21Z",
+  open: "M4 15V20H20V15M12 16V3M7 8L12 3 17 8",
+  save: "M4 15V20H20V15M12 3V16M7 11L12 16 17 11",
+  globe: "M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M2 12H22M12 2C5 8 5 16 12 22C19 16 19 8 12 2",
+  book: "M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20",
+  plus: "M5 12H19M12 5V19",
+  minus: "M5 12H19",
+  fit: "M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15",
+  link: "M7 17L17 7M8 18A3 3 0 1 1 2 18A3 3 0 1 1 8 18M22 6A3 3 0 1 1 16 6A3 3 0 1 1 22 6",
+  move: "M12 2V22M2 12H22M9 5L12 2 15 5M5 9L2 12 5 15M19 9L22 12 19 15M9 19L12 22 15 19",
+  check: "M4 12L10 18 20 6",
+  exit: "M11 3H4V21H11M9 12H22M16 6L22 12 16 18",
+  gear: "M3 7H8M12 7H21M10 4V10M3 17H13M17 17H21M15 14V20",
+  undo: "M3 10L8 5M3 10L8 15M3 10H15Q21 10 21 16V19",
+  arrow: "M5 9L12 16 19 9",
+  back: "M18 4L7 12 18 20M5 4V20",
+  next: "M6 4L17 12 6 20M19 4V20",
+  pause: "M8 5V19M16 5V19",
+};
+function icon(name) {
+  const node = svg("svg", {
+    viewBox: "0 0 24 24",
+    width: 18,
+    height: 18,
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": 1.8,
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "aria-hidden": "true",
+  });
+  node.append(svg("path", { d: icons[name] }));
+  return node;
+}
+function button(title, fn, cls = "", symbol, id) {
+  const b = el("button", title, cls);
+  b.type = "button";
+  b.onclick = fn;
+  if (symbol) b.prepend(icon(symbol));
+  if (id) b.id = id;
+  return b;
+}
+function tool(title, fn, symbol, cls = "") {
+  const b = button("", fn, cls, symbol);
+  b.title = title;
+  b.setAttribute("aria-label", title);
+  return b;
+}
+function anchor(title, url, cls = "") {
+  const a = el("a", title, cls);
+  a.href = url;
+  return a;
+}
+function select(options, value, fn, title) {
+  const x = el("select");
+  for (const [k, v] of options) x.add(new Option(v, k));
+  x.value = value;
+  x.onchange = () => fn(x.value);
+  x.setAttribute("aria-label", title);
+  return x;
+}
+function table(head, rows, choose, highlight = -1) {
+  const t = el("table");
+  const tr = t.createTHead().insertRow();
+  head.forEach((x) => tr.append(el("th", x)));
+  const body = t.createTBody();
+  rows.forEach((values, i) => {
+    const line = body.insertRow();
+    if (i === highlight) line.className = "highlight";
+    if (choose) {
+      line.classList.add("click");
+      line.onclick = () => choose(i);
+      line.tabIndex = 0;
+      line.onkeydown = (e) => {
+        if (e.key === "Enter") choose(i);
+      };
+    }
+    values.forEach((x) => line.insertCell().append(x ?? "—"));
+  });
+  return box("scroll", t);
+}
+function details(title, ...children) {
+  const d = el("details");
+  d.append(el("summary", title), ...children);
+  return d;
+}
+function stats(items) {
+  return box("stats", ...items.map(([k, v]) => box("stat", el("small", k), el("strong", v ?? "—"))));
+}
+const fmt = (x) =>
+  x == null || x === "" || !Number.isFinite(+x)
+    ? "—"
+    : (+x).toLocaleString(zh ? "zh-CN" : "en-US", { maximumSignificantDigits: 6 });
+const pct = (x) => (x == null ? "—" : fmt(100 * x) + "%");
+const unit = (u) => (["年", "year", "yr", "years"].includes(u || "year") ? tr("yr", "年") : u);
+function notify(text = "", good = false) {
+  const node = $("notice");
+  node.hidden = !text;
+  node.className = good ? "success" : "";
+  node.replaceChildren(
+    el("span", message(text)),
+    button("×", () => notify(), "plain"),
+  );
+  if (text && !good) node.scrollIntoView({ block: "nearest" });
+}
+let config,
+  schema,
+  data,
+  dirty = false,
+  result,
+  revision = 0,
+  active = "model",
+  page = 0,
+  chosen = "P1",
+  busy = false;
+const tabs = {
+  model: ["Model", "建模"],
+  batch: ["Simulation", "模拟"],
+  replay: ["Replay", "回放"],
+  compare: ["Compare", "比较"],
+};
 const sections = {
   system: [
-    ["项目与时间", "name n time_unit start end period"],
-    ["系统失效", "topology k source sink max_failures"],
-    ["部件寿命依赖", "mode kind rho length kernel"],
-    ["样本量与日志", "runs target confidence seed level snapshots"]
+    [["Project & time", "项目与时间"], "name n time_unit start end period"],
+    [["System failure", "系统失效"], "topology k source sink max_failures"],
+    [["Lifetime dependence", "部件寿命依赖"], "mode kind rho length kernel"],
+    [["Sample size & logging", "样本量与日志"], "runs target confidence seed level snapshots"],
   ],
   defaults: [
-    ["寿命与初始状态", "family p1 p2 sample age speed failed"],
-    ["检测策略", "every at on_failure_of continuous threshold noise inspection_duration"],
-    ["维护动作", "preventive corrective extension repair_duration replacement_duration online"],
-    ["每件次费用", "failure_cost maintenance_cost inspection_cost"]
-  ]
+    [["Lifetime & initial state", "寿命与初始状态"], "family p1 p2 sample age speed failed"],
+    [
+      ["Inspections", "检测策略"],
+      "every at on_failure_of continuous threshold noise inspection_duration",
+    ],
+    [
+      ["Maintenance", "维护动作"],
+      "preventive corrective extension repair_duration replacement_duration online",
+    ],
+    [["Unit costs", "每件次费用"], "failure_cost maintenance_cost inspection_cost"],
+  ],
 };
-const families = {
-  fixed: ["固定寿命"], weibull:["形状 k","尺度 λ"], lognormal:["对数均值 μ","对数标准差 σ"],
-  exponential:["失效率 λ"], gamma:["形状 a","尺度 θ"], fatigue:["形状 α","尺度 β"], normal:["均值 μ","标准差 σ"]
-};
-const titles = {system:"系统设置",defaults:"部件默认",report:"检查与试跑",batch:"批量模拟"};
-const hints = {
-  system:"从时间和系统结构开始。坐标、寿命数据和维护阶段可在左侧各表填写。",
-  defaults:"以下值适用于全部部件。组别或单件差异请填入局部设置。"
-};
-let schema, example, data, result, active = "system", dirty = false, page = 0, busy = false;
-const perPage = 50;
-const editor = $("editor");
-editor.onsubmit = e => e.preventDefault();
-function notify(message="") {
-  $("notice").hidden = !message;
-  $("notice").textContent = message;
-}
-function changed() {
+function changed(diagramChange = false) {
+  if (!diagramChange) {
+    undo = [];
+    origin = null;
+  }
   dirty = true;
+  revision++;
   result = null;
-  $("state").textContent = "已编辑 · 需要检查";
-  $("project").textContent = data.system.name || "未命名项目";
   notify();
+  if ($("valid")) {
+    $("valid").textContent = tr("Check model", "检查输入");
+    $("valid").className = "";
+  }
 }
 function switchTo(key) {
   active = key;
   page = 0;
+  notify();
   render();
-  window.scrollTo(0,0);
-  document.querySelector(".selected").scrollIntoView({block:"nearest",inline:"center"});
+  window.scrollTo(0, 0);
 }
-function nav() {
-  $("tabs").replaceChildren();
-  const keys = ["system","defaults",...Object.keys(schema.tables),"report","batch"];
-  keys.forEach((key,i)=>{
-    const button = el("button",undefined,key===active?"selected":"");
-    button.append(el("span",String(i+1).padStart(2,"0")),titles[key]);
-    if (schema.tables[key]) button.append(el("b",data[key].length));
-    button.onclick=()=>switchTo(key);
-    if (active===key) button.setAttribute("aria-current","page");
-    $("tabs").append(button);
-  });
-}
-function control(row,key,[title,kind]) {
-  const list = Array.isArray(kind);
-  const x = el(list?"select":"input");
-  x.name=key;
-  x.setAttribute("aria-label",title);
+function control(row, k, def, set) {
+  const kind = def[1],
+    title = fieldName(k, def, row),
+    list = Array.isArray(kind);
+  const x = el(list ? "select" : "input");
+  x.name = k;
+  x.setAttribute("aria-label", title);
   if (list) {
-    const choices=["",...kind];
-    if (row[key]!=null && !choices.includes(String(row[key]))) choices.push(String(row[key]));
-    choices.forEach(value=>x.add(new Option(value||"—",value)));
-  } else if (kind!=="text") {
-    x.type="number"; x.step=kind==="int"?"1":"any";
+    const choices = ["", ...kind];
+    if (row[k] != null && !choices.includes(String(row[k]))) choices.push(String(row[k]));
+    for (const val of choices)
+      x.add(
+        new Option(
+          val === ""
+            ? "—"
+            : k === "field"
+              ? fieldName(val, schema.defaults[val] || [val], row)
+              : label(val),
+          val,
+        ),
+      );
+  } else if (kind !== "text") {
+    x.type = "number";
+    x.step = kind === "int" ? "1" : "any";
   }
-  x.value=row[key]??"";
-  x.oninput=()=>{
-    if (x.value==="") delete row[key];
-    else row[key]=x.value;
-    if (key==="mode" && x.value!=="matrix") delete data.matrix;
+  x.value = row[k] ?? "";
+  x.oninput = () => {
+    if (set) {
+      set(x.value);
+      return;
+    }
+    if (x.value === "") delete row[k];
+    else row[k] = x.value;
     changed();
   };
-  if (["topology","mode","family"].includes(key)) x.onchange=()=>render();
   return x;
 }
-function visible(key,row) {
-  const {mode,topology,family}=row;
-  if (key==="k") return topology==="k_of_n";
-  if (["source","sink"].includes(key)) return topology==="network";
-  if (key==="kind") return ![undefined,"independent","custom"].includes(mode);
-  if (key==="rho") return mode==="constant";
-  if (["length","kernel"].includes(key)) return mode==="spatial";
-  if (key==="sample") return ["fit","empirical","kde"].includes(family);
-  if (key==="p1"||key==="p2") return Boolean(families[family]?.[key==="p1"?0:1]);
+function visible(key, { mode, topology, family }) {
+  if (key === "k") return topology === "k_of_n";
+  if (["source", "sink"].includes(key)) return topology === "network";
+  if (key === "kind") return ![undefined, "independent", "custom"].includes(mode);
+  if (key === "rho") return mode === "constant";
+  if (["length", "kernel"].includes(key)) return mode === "spatial";
+  if (key === "sample") return ["fit", "empirical", "kde"].includes(family);
+  if (key === "p1" || key === "p2") return Boolean(families[family]?.[key === "p1" ? 0 : 2]);
   return true;
 }
 function fields() {
-  const row=data[active];
-  for (const [title,names] of sections[active]) {
-    const block=el("fieldset"), grid=el("div",undefined,"fields");
-    block.append(el("legend",title),grid);
-    names.split(" ").filter(k=>visible(k,row)).forEach(key=>{
-      const [label,kind,hint]=schema[active][key];
-      const name=key==="p1"||key==="p2"?families[row.family][key==="p1"?0:1]:label;
-      const field=el("label",name);
-      field.append(control(row,key,[name,kind]),el("small",hint));
+  const row = data[active];
+  for (const [title, keys] of sections[active]) {
+    const grid = box("fields");
+    for (const k of keys.split(" ").filter((k) => visible(k, row))) {
+      const def = schema[active][k],
+        field = el("label", fieldName(k, def, row)),
+        x = control(row, k, def);
+      if (["mode", "topology", "family"].includes(k)) x.onchange = () => render();
+      if (k === "topology") x.oninput = () => setTopology(x.value);
+      if (k === "mode")
+        x.oninput = () => {
+          if (data.matrix != null && x.value !== "matrix") {
+            if (!confirm(tr("Discard the current correlation matrix?", "移除当前相关矩阵？"))) {
+              x.value = row.mode;
+              return;
+            }
+            delete data.matrix;
+          }
+          row.mode = x.value;
+          changed();
+        };
+      field.append(x, el("small", tr(helpText[k] || "", def[2])));
       grid.append(field);
-    });
-    editor.append(block);
-    if (title==="部件寿命依赖" && row.mode==="custom")
-      block.append(el("p","自定义抽样函数需从 Python 调用 prepare，网页不会执行外部代码。","warning"));
-    if (title==="部件寿命依赖" && row.mode==="matrix") {
-      const matrix=el("textarea");
-      matrix.rows=5; matrix.placeholder="[[1,0.3],[0.3,1]]";
-      matrix.setAttribute("aria-label","相关矩阵 JSON");
-      matrix.value=typeof data.matrix==="string"?data.matrix:JSON.stringify(data.matrix||[]);
-      matrix.oninput=()=>{
-        try {data.matrix=JSON.parse(matrix.value);}
-        catch {data.matrix=matrix.value;}
+    }
+    editor.append(box("panel", el("h3", tr(...title)), grid));
+    if (keys.startsWith("mode") && row.mode === "matrix") {
+      const x = el("textarea");
+      x.rows = 4;
+      x.value = typeof data.matrix === "string" ? data.matrix : JSON.stringify(data.matrix || []);
+      x.oninput = () => {
+        try {
+          data.matrix = JSON.parse(x.value);
+        } catch {
+          data.matrix = x.value;
+        }
         changed();
       };
-      block.append(el("small","按部件顺序填写 N × N 的 JSON 数组"),matrix);
+      editor.append(
+        el("p", tr("N × N JSON matrix in component order", "按部件顺序填写 N × N 的 JSON 数组")),
+        x,
+      );
     }
+    if (keys.startsWith("mode") && row.mode === "custom")
+      editor.append(
+        el("p", tr("Custom samplers require Python.", "自定义抽样需使用 Python。"), "warning"),
+      );
   }
-}
-function table(head,rows,highlight=false) {
-  const div=el("div",undefined,"scroll"), t=el("table");
-  const tr=t.createTHead().insertRow();
-  head.forEach(x=>tr.append(el("th",x)));
-  const body=t.createTBody();
-  rows.forEach((values,i)=>{
-    const line=body.insertRow();
-    if (highlight && !i) line.className="toprank";
-    values.forEach(x=>line.insertCell().append(x??"—"));
-  });
-  div.append(t);editor.append(div);
-}
-function button(label,fn) {
-  const b=el("button",label);b.type="button";b.onclick=fn;return b;
 }
 function grid() {
-  const fields=schema.tables[active][2], rows=data[active];
-  page=Math.min(page,Math.max(0,Math.ceil(rows.length/perPage)-1));
-  const start=page*perPage;
-  table(["#",...Object.values(fields).map(x=>x[0]),""],rows.slice(start,start+perPage).map((row,j)=>{
-    const i=start+j;
-    return [i+1,...Object.entries(fields).map(([k,v])=>control(row,k,v)),
-      button("移除",()=>{rows.splice(i,1);changed();render();})];
-  }));
-  const tools=el("div",undefined,"actions");
-  tools.append(button("＋ 添加一行",()=>{
-    rows.push({}); page=Math.floor((rows.length-1)/perPage);
-    changed();render();editor.querySelector("tbody tr:last-child :is(input,select)")?.focus();
-  }));
-  if (start>0) tools.append(button("上一页",()=>{page--;render();}));
-  if (start+perPage<rows.length) tools.append(button("下一页",()=>{page++;render();}));
-  if (rows.length) tools.append(button("清空本表",()=>{
-    if (confirm("清空当前表的 "+rows.length+" 条记录？")) {rows.length=0;changed();render();}
-  }));
-  editor.append(tools);
+  const fields = schema.tables[active][2],
+    rows = data[active],
+    size = 40;
+  const cols = Object.entries(fields),
+    tab = active;
+  page = Math.min(page, Math.max(0, Math.ceil(rows.length / size) - 1));
+  const start = page * size;
+  function mutate(fn) {
+    fn();
+    if (tab === "components" && rows.length) data.system.n = rows.length;
+    changed();
+    render();
+  }
+  const head = cols.map(([k, v]) =>
+    tr(
+      {
+        samples: { failed: "Failure observed" },
+        links: { kind: "Type", source: "Origin / set / time", target: "Destination / shock" },
+        stages: { name: "Stage" },
+      }[tab]?.[k] ||
+        english[k] ||
+        k,
+      v[0],
+    ),
+  );
+  editor.append(
+    el("p", tr(tableHints[tab], schema.tables[tab][1]), "muted"),
+    table(
+      ["#", ...head, ""],
+      rows
+        .slice(start, start + size)
+        .map((row, j) => [
+          start + j + 1,
+          ...cols.map(([k, v]) => control(row, k, v)),
+          button(tr("Remove", "移除"), () => mutate(() => rows.splice(start + j, 1)), "plain danger"),
+        ]),
+    ),
+  );
+  const actions = box(
+    "actions",
+    button(
+      tr("Add row", "添加一行"),
+      () =>
+        mutate(() => {
+          rows.push({});
+          page = Math.floor((rows.length - 1) / size);
+        }),
+      "",
+      "plus",
+    ),
+  );
+  if (start)
+    actions.append(
+      button(tr("Previous", "上一页"), () => {
+        page--;
+        render();
+      }),
+    );
+  if (start + size < rows.length)
+    actions.append(
+      button(tr("Next", "下一页"), () => {
+        page++;
+        render();
+      }),
+    );
+  if (rows.length)
+    actions.append(
+      button(
+        tr("Clear table", "清空本表"),
+        () => {
+          if (confirm(tr("Remove all rows?", "确定清空本表？"))) mutate(() => (rows.length = 0));
+        },
+        "plain danger",
+      ),
+    );
+  editor.append(actions);
 }
-function stats(map) {
-  const area=el("div",undefined,"stats");
-  Object.entries(map).forEach(([label,value])=>{
-    const tile=el("div");tile.append(el("small",label),el("strong",value));area.append(tile);
-  });
-  editor.append(area);
-}
-function details(title,text) {
-  const d=el("details");d.append(el("summary",title),el("pre",text));editor.append(d);
-}
-const fmt=x=>typeof x==="number"?Number(x.toPrecision(6)).toString():"—";
 function report() {
   if (!result) {
-    editor.append(el("p","选择下方的「检查输入」查看基座将收到的参数，或试跑一次查看事件。","muted"));
+    editor.append(button(tr("Validate inputs", "检查输入"), validate, "primary"));
     return;
   }
-  const {report:r,summary:s,timeline}=result;
-  if (s) {
-    editor.append(el("h3","单次路径 · "+s.start_time+" – "+s.end_time+" "+s.time_unit));
-    stats({"部件失效":s.failures,"系统故障":s.system_failures,"换新":s.replacements,"延寿":s.extensions,
-           "检测件次":s.inspections,"总费用":fmt(s.total_cost)});
-    editor.append(el("p","仅一条路径，不能据此判断是否达到目标概率。","muted"));
-    details("前 15 条事件记录",timeline);
-    details("本次完整汇总",JSON.stringify(s,null,2));
+  const r = result;
+  editor.append(
+    stats([
+      [tr("Components", "部件数"), r.order.length],
+      [tr("Planned paths", "计划样本量"), fmt(r.plan.runs)],
+      [tr("Seed", "随机种子"), r.plan.seed],
+      [tr("Log level", "日志等级"), r.plan.level],
+    ]),
+  );
+  for (const w of r.warnings) editor.append(el("p", message(w), "warning"));
+  for (const [key, fit] of Object.entries(r.fits)) {
+    editor.append(
+      el("h3", tr("Lifetime fit", "寿命拟合") + " · " + key),
+      el(
+        "p",
+        fmt(fit.failures) +
+          tr(" failures, ", " 条失效，") +
+          fmt(fit.censored) +
+          tr(" right censored. Lowest JS divergence used.", " 条右删失。取 JS 散度最小者。"),
+      ),
+      table(
+        [tr("Model", "模型"), "JS (bit)", "p1", "p2"],
+        fit.ranking.map((f) => [label(f.family), fmt(f.js), fmt(f.parameters.p1), fmt(f.parameters.p2)]),
+        null,
+        0,
+      ),
+    );
   }
-  editor.append(el("h3","输入核对"));
-  stats({"部件数":r.order.length,"计划路径 M":r.plan.runs.toLocaleString(),"随机种子":r.plan.seed,"日志":r.plan.level});
-  if (r.plan.target!=null) editor.append(el("p","要求 "+(100*r.plan.confidence)+"% 单侧置信上限严格低于 "+r.plan.target+"。仅在预先确定策略、独立完整试验且零事故时适用。","muted"));
-  r.warnings.forEach(w=>editor.append(el("p",w,"warning")));
-  for (const [id,fit] of Object.entries(r.fits)) {
-    editor.append(el("h3","寿命分布比较 · "+id),
-      el("p",fit.failures+" 条失效，"+fit.censored+" 条右删失。按 Jensen–Shannon 散度从小到大排序，首行用于模拟。","muted"));
-    table(["候选模型","JS 散度 (bit)","参数 1","参数 2"],fit.ranking.map(x=>[x.family,fmt(x.js),fmt(x.parameters.p1),fmt(x.parameters.p2)]),true);
-    details("分箱、概率质量与未完成的拟合",JSON.stringify(fit,null,2));
-  }
-  if (r.matrix_preview) {
-    const ids=r.order.slice(0,10);
-    editor.append(el("h3","相关矩阵 · "+r.kind+" · 前 "+ids.length+" 个位置"));
-    table(["位置",...ids],r.matrix_preview.map((x,i)=>[ids[i],...x.map(fmt)]));
-  }
-  editor.append(el("h3","各位置起始配置 · 应用阶段策略前"));
-  table(["位置","模型","初龄","检测间隔","阈值","故障费","维护费","检测费"],r.order.map(id=>{
-    const v=r.resolved[id];
-    return [id,v.family,v.age??0,v.every??0,v.threshold??1,v.failure_cost??0,v.maintenance_cost??0,v.inspection_cost??0];
-  }));
-  details("展开的设置与版本",JSON.stringify(r,null,2));
+  if (r.matrix_preview)
+    editor.append(
+      el("h3", tr("Correlation matrix · first 10", "相关矩阵 · 前 10 个位置")),
+      table(
+        ["ID", ...r.order.slice(0, 10)],
+        r.matrix_preview.map((v, i) => [r.order[i], ...v.map(fmt)]),
+      ),
+    );
+  editor.append(
+    el("h3", tr("Before stage overrides", "应用阶段策略前")),
+    table(
+      [
+        "ID",
+        ...[
+          "family",
+          "age",
+          "every",
+          "threshold",
+          "failure_cost",
+          "maintenance_cost",
+          "inspection_cost",
+        ].map((k) => fieldName(k, schema.defaults[k], {})),
+      ],
+      r.order.map((k) => {
+        const a = r.resolved[k];
+        return [
+          k,
+          label(a.family),
+          a.age ?? 0,
+          a.every ?? 0,
+          a.threshold ?? 1,
+          a.failure_cost ?? 0,
+          a.maintenance_cost ?? 0,
+          a.inspection_cost ?? 0,
+        ];
+      }),
+    ),
+    details(tr("Full report", "展开的配置与版本"), el("pre", JSON.stringify(r, null, 2))),
+  );
 }
-function render() {
-  nav();editor.replaceChildren();
-  $("batch").hidden=active==="batch";
-  const title=el("div",undefined,"title");
-  title.append(el("h2",titles[active]));
-  if (schema.tables[active]) title.append(el("small",data[active].length+" 条记录"));
-  editor.append(title);
-  if (active==="batch") return renderBatch();
-  if (active==="report") return report();
-  editor.append(el("p",hints[active]||schema.tables[active][1],"hint"));
-  if (sections[active]) fields(); else grid();
-}
-function start(project,source) {
-  if (!project || typeof project!=="object" || Array.isArray(project)) throw Error("请选择项目配置文件");
-  const known=["system","defaults",...Object.keys(schema.tables),"matrix"];
-  if (Object.keys(project).some(k=>!known.includes(k))) throw Error("项目含未知字段，请核对使用手册中的输入字段。");
-  ["system","defaults"].forEach(k=>{project[k]??={};});
-  Object.keys(schema.tables).forEach(k=>{
-    project[k]??=[];
-    if (!Array.isArray(project[k])) throw Error(k+" 必须是表格");
+async function post(route, payload, binary = false) {
+  const res = await fetch(route, {
+    method: "POST",
+    headers: { "Content-Type": binary ? "application/octet-stream" : "application/json" },
+    body: binary ? payload : JSON.stringify(payload),
   });
-  const rows=[project.system,project.defaults,...Object.keys(schema.tables).flatMap(k=>project[k])];
-  if (rows.some(row=>!row||typeof row!=="object"||Array.isArray(row))) throw Error("项目字段格式错误");
-  data=project;
-  if (selection) {
-    delete selection.component_ids;
-    delete selection.period_ids;
-  }
-  $("source").textContent=source;
-  changed();dirty=false;$("state").textContent="待检查";
-  switchTo("system");
-}
-async function post(url,body,mime="application/json") {
-  const res=await fetch(url,{method:"POST",headers:{"Content-Type":mime},body});
-  const reply=await res.json();
-  if (!res.ok) throw Error(reply.error||"输入无法处理");
+  if (!res.headers.get("content-type")?.includes("json")) throw Error("HTTP " + res.status);
+  const reply = await res.json();
+  if (!res.ok) throw Error(reply.error || "HTTP " + res.status);
   return reply;
 }
-function cleaned() {
-  return structuredClone(data);
-}
-async function check(route) {
-  if (!editor.reportValidity() || busy) return;
-  busy=true;notify();
-  $("state").textContent="正在处理…";
-  document.querySelector("main").inert=true;
+async function task(fn) {
+  if (busy) return;
+  busy = true;
+  document.body.setAttribute("aria-busy", "true");
+  document.querySelector("main").inert = true;
+  notify();
   try {
-    result=await post(route,JSON.stringify(cleaned()));
-    data.system.seed=result.report.plan.seed;
-    $("state").textContent=route==="/run"?"试跑完成 · 1 条路径":"输入已通过检查";
+    await fn();
+  } catch (e) {
+    notify(e.message);
+  } finally {
+    busy = false;
+    document.querySelector("main")?.removeAttribute("inert");
+    document.body.removeAttribute("aria-busy");
+  }
+}
+function validate() {
+  return task(async () => {
+    result = (await post("/prepare", data)).report;
+    data.system.seed = result.plan.seed;
     switchTo("report");
-  } catch(e) {
-    result=null;notify(e.message);$("state").textContent="请修正输入";
-    if (active==="report") render();
-    $("notice").scrollIntoView({block:"center"});
-  } finally {busy=false;document.querySelector("main").inert=false;}
+  });
+}
+function proceed() {
+  return !dirty || confirm(tr("Replace unsaved edits?", "当前修改尚未保存，继续将覆盖输入。"));
+}
+function openProject(project, focus) {
+  if (!project || typeof project !== "object" || Array.isArray(project))
+    throw Error(tr("Select a project JSON file", "请选择项目 JSON 文件"));
+  const tables = Object.keys(schema.tables);
+  if (
+    Object.keys(project).some((k) => !["system", "defaults", "layout", "matrix", ...tables].includes(k))
+  )
+    throw Error(tr("Unknown project fields", "未知项目字段"));
+  project.system ??= {};
+  project.defaults ??= {};
+  project.layout ??= {};
+  for (const k of tables) {
+    project[k] ??= [];
+    if (!Array.isArray(project[k])) throw Error(k + tr(" must be an array", " 必须是表格"));
+  }
+  const rows = [
+    project.system,
+    project.defaults,
+    project.layout,
+    ...tables.flatMap((k) => project[k]),
+    ...Object.values(project.layout),
+  ];
+  if (
+    rows.some(
+      (r) =>
+        !r ||
+        typeof r !== "object" ||
+        Array.isArray(r) ||
+        Object.values(r).some(
+          (v) => v !== null && typeof v === "object" && !Array.isArray(v) && r !== project.layout,
+        ),
+    )
+  )
+    throw Error(tr("Invalid project rows", "项目行无效"));
+  if (project.components.length > 512 || tables.reduce((n, k) => n + project[k].length, 0) > 20000)
+    throw Error(tr("Web limit: 512 components and 20,000 rows", "网页最多 512 个部件和 20,000 行明细"));
+  if (!project.components.length && project.system.n > 0 && project.system.n <= 512) {
+    project.components = Array.from({ length: +project.system.n }, (_, i) => ({ id: "P" + (i + 1) }));
+  }
+  if (project.components.some((p) => typeof p.id !== "string" && typeof p.id !== "number"))
+    throw Error(tr("Each component needs an ID", "每个部件都需要编号"));
+  project.components.forEach((p) => (p.id = String(p.id).trim()));
+  data = project;
+  chosen = focus || data.components[0]?.id;
+  selection = { summary: [...catalog.defaults], components: [], periods: [] };
+  resetDiagram();
+  replayData = null;
+  changed();
+  dirty = false;
+  switchTo("model");
+}
+function download(obj, name) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }));
+  const a = anchor("", url);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function projectMenu() {
+  const menu = details(tr("Project", "项目"));
+  menu.className = "menu";
+  menu.firstChild.append(icon("arrow"));
+  const fresh = {
+    system: {
+      name: tr("New project", "新建项目"),
+      n: 1,
+      end: 50,
+      time_unit: "year",
+      topology: "series",
+      mode: "independent",
+      runs: 1000,
+    },
+    defaults: { family: "weibull", p1: 2.5, p2: 12, every: 2, threshold: 0.8 },
+  };
+  const line = copy(config.example);
+  if (!zh) Object.assign(line.system, { name: "Water pipeline A", time_unit: "year" });
+  const choose = (p, id) => () => {
+    if (proceed()) openProject(copy(p), id);
+  };
+  menu.append(
+    box(
+      "dropdown",
+      button(tr("New project", "新建"), choose(fresh), "", "plus", "fresh"),
+      button(tr("Pump station", "泵站示例"), choose(pumpStation(), "P1"), "", "link"),
+      button(tr("Pipeline example", "管线示例"), choose(line), "", "link", "reset"),
+      button(
+        tr("Import Excel / JSON", "导入 Excel / JSON"),
+        () => {
+          if (proceed()) $("file").click();
+        },
+        "",
+        "open",
+        "load",
+      ),
+      anchor(tr("Excel template", "下载 Excel 模板"), zh ? "/template.xlsx" : "/template-en.xlsx"),
+      button(
+        tr("Save project JSON", "保存 JSON"),
+        () => {
+          download(data, "relipath-project.json");
+          dirty = false;
+        },
+        "",
+        "save",
+        "save",
+      ),
+    ),
+  );
+  return menu;
+}
+function header() {
+  const mainTab = tabs[active] ? active : "model";
+  document.documentElement.lang = tr("en", "zh-CN");
+  document.title = "relipath · " + tr(...tabs[mainTab]);
+  $("tabs").replaceChildren(
+    ...Object.entries(tabs).map(([k, words]) => {
+      const b = button(tr(...words), () => switchTo(k), k === mainTab ? "selected" : "", null, k);
+      if (k === mainTab) b.setAttribute("aria-current", "page");
+      return b;
+    }),
+  );
+  const guide = anchor(tr("Help", "使用手册"), "/guide#quickstart-" + document.documentElement.lang);
+  guide.prepend(icon("book"));
+  guide.target = "_blank";
+  guide.rel = "noopener";
+  $("links").replaceChildren(button(tr("EN", "中文"), toggleLanguage, "", "globe", "language"), guide);
+  $("language").title = tr("切换到中文", "Switch to English");
+  if (config.exit_token) $("links").append(tool(tr("Exit", "退出程序"), exitApp, "exit"));
+  const title =
+    active === "model"
+      ? tr("System model", "系统建模")
+      : active === "replay"
+        ? tr("Event replay", "事件回放")
+        : tr(...(tabs[active] || tableTitles[active]));
+  const group = box("actions");
+  if (mainTab === "model") {
+    group.append(
+      button(
+        active === "model" ? tr("Settings", "模型设置") : tr("Diagram", "结构图"),
+        () => switchTo(active === "model" ? "system" : "model"),
+        "",
+        "gear",
+      ),
+      button(tr("Run once", "试跑一次"), () => runTrace(), "", "play", "run"),
+      button(tr("Run simulation", "批量模拟"), () => switchTo("batch"), "primary", "play", "simulate"),
+    );
+  }
+  if (mainTab === "batch" && job.state === "done")
+    group.append(csvLink(), button(tr("Pin to compare", "加入比较"), pinBatch, "primary", "plus"));
+  if (mainTab === "replay")
+    group.append(
+      button(tr("Replay current model", "试跑当前模型"), () => runTrace(), "primary", "play", "run"),
+    );
+  const titleProject =
+    mainTab === "batch" && job.state !== "empty"
+      ? job.name
+      : mainTab === "replay" && replayData
+        ? replayData.project.system.name
+        : data.system.name;
+  const crumb = box("crumb", projectMenu(), el("span", "/"), el("span", projectName(titleProject)));
+  $("title").replaceChildren(box("heading", box("titles", crumb, el("h1", title)), group));
+}
+function projectName(name) {
+  return (
+    {
+      "Water pipeline A": tr("Water pipeline A", "输水管线 A"),
+      "输水管线 A": tr("Water pipeline A", "输水管线 A"),
+      "Pump station": tr("Pump station", "泵站"),
+    }[name] ||
+    name ||
+    tr("Untitled", "未命名")
+  );
+}
+function render() {
+  stopPlayback();
+  header();
+  editor.replaceChildren();
+  if (!tabs[active]) {
+    const nav = box("subnav");
+    for (const k of Object.keys(tableTitles))
+      nav.append(button(tr(...tableTitles[k]), () => switchTo(k), active === k ? "selected" : ""));
+    editor.append(nav);
+    if (active === "report") report();
+    else if (sections[active]) fields();
+    else grid();
+    editor.append(
+      box("actions", button(tr("Validate inputs", "检查输入"), validate, "primary", "check", "prepare")),
+    );
+  } else ({ model: modelPage, batch: renderBatch, replay: replayPage, compare: comparePage })[active]();
+}
+async function exitApp() {
+  if (!confirm(tr("Exit and discard unsaved inputs and batch data?", "退出并清除未保存的输入和批次？")))
+    return;
+  const res = await fetch("/exit", {
+    method: "POST",
+    headers: { "X-Workbench-Token": config.exit_token },
+  });
+  if (!res.ok) return notify(tr("Use the launcher to exit", "请通过启动窗口退出"));
+  clearTimeout(timer);
+  stopPlayback();
+  window.onbeforeunload = null;
+  document.body.replaceChildren(
+    box("ended", el("h1", "relipath"), el("p", tr("You can close this tab.", "现在可以关闭此标签页。"))),
+  );
 }
 async function init() {
-  const config=await (await fetch("/schema")).json();
-  ({schema,example,outputs:catalog}=config);
-  if (config.exit_token) {
-    $("exit").hidden=false;
-    $("exit").onclick=async()=>{
-      if(!confirm("确定退出可靠性工作台？正在运行的计算会停止，未保存的输入和批次数据将丢失。")) return;
-      try {
-        const res=await fetch("/exit",{method:"POST",headers:{"X-Workbench-Token":config.exit_token}});
-        if(!res.ok) throw Error("无法退出");
-        clearTimeout(timer);
-        window.onbeforeunload=null;
-        const panel=el("main",undefined,"ended");
-        panel.append(el("h1","已请求退出工作台"),el("p","现在可以关闭这个标签页。下次使用时，请双击 relipath.exe。"));
-        document.body.replaceChildren(panel);
-      } catch {alert("请通过 relipath 启动窗口退出程序。");}
-    };
-  }
-  selection={summary:[...catalog.defaults],components:[],periods:[]};
-  for (const [key,x] of Object.entries(schema.tables)) titles[key]=x[0];
-  start(structuredClone(example),"合成示例");
-  $("prepare").onclick=()=>check("/prepare");
-  $("run").onclick=()=>check("/run");
-  $("batch").onclick=()=>switchTo("batch");
-  restoreBatch();
-  const proceed=()=>!dirty||confirm("当前修改尚未保存，继续将覆盖输入。");
-  $("fresh").onclick=()=>{if(proceed()) start({system:{n:1,end:50,time_unit:"年",topology:"series",mode:"independent"},
-    defaults:{family:"fixed",p1:10}},"新建项目");};
-  $("reset").onclick=()=>{if(proceed()) start(structuredClone(example),"合成示例");};
-  $("load").onclick=()=>{if(proceed()) $("file").click();};
-  $("file").onchange=async()=>{
-    const file=$("file").files[0];if (!file) return;
-    $("file").value="";
-    try {
-      if (file.size>8388608) throw Error("文件超过 8 MiB");
-      const project=/\.xlsx$/i.test(file.name)?await post("/import",file,"application/octet-stream"):JSON.parse(await file.text());
-      start(project,file.name);
-    } catch(e) {notify(e.message);}
+  config = await (await fetch("/schema")).json();
+  schema = config.schema;
+  catalog = config.outputs;
+  editor.onsubmit = (e) => e.preventDefault();
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".menu summary")) document.querySelector(".menu")?.removeAttribute("open");
+  });
+  $("file").onchange = async () => {
+    const file = $("file").files[0];
+    if (!file) return;
+    $("file").value = "";
+    await task(async () => {
+      if (file.size > 8388608) throw Error(tr("File exceeds 8 MiB", "文件超过 8 MiB"));
+      openProject(
+        /\.xlsx$/i.test(file.name)
+          ? await post("/import", file, true)
+          : JSON.parse((await file.text()).replace(/^\uFEFF/, "")),
+      );
+    });
   };
-  $("save").onclick=()=>{
-    if (!editor.reportValidity()) return;
-    const url=URL.createObjectURL(new Blob([JSON.stringify(cleaned(),null,2)],{type:"application/json"}));
-    const a=el("a");a.href=url;a.download="reliability-project.json";a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),10000);dirty=false;
+  window.onbeforeunload = (e) => {
+    if (dirty) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
   };
-  window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true;}};
+  openProject(pumpStation(), "P1");
+  await restoreBatch();
 }
-init().catch(e=>notify(e.message));
+init().catch((e) => notify(e.message));

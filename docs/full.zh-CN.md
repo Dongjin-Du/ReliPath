@@ -1,7 +1,7 @@
 # relipath · 完整使用手册
 [English](full.en.md) · [工程师快速入门](quickstart.zh-CN.md) · [项目主页](../README.md)
 
-**0.1.0.dev3 · Python 3.10 及以上 · 本地 CPU 计算**
+**0.1.0.dev4 · Python 3.10 及以上 · 本地 CPU 计算**
 
 一个**位置**对应系统中一个固定的部件位。换新水泵会改变该位置的**安装代次**，位置编号保持不变。一条**路径**记录整个系统在观察期内的演化，可能经历多次换新。一个**批次**是同一项目的 M 条路径。选维护策略之前，先写清楚什么情况算丧失服务能力。
 
@@ -64,9 +64,17 @@ print(result.timeline(codes=["E03", "E08"]))
 
 项目是一个字典。`system` 和 `defaults` 是对象，六张可选明细表是行对象数组。稠密相关模式另用顶层 `matrix`。未知字段会报错，空白或 null 的单值字段按未填处理。用有限数、整数次数、0/1 标志和区分大小写的编号。全项目统一时间、币种和坐标单位。程序不换算单位，不计通胀与贴现。
 
+### 图形建模和事件回放
+
+“项目 → 泵站示例”加载含两台并联泵的合成示例。点击图块可以修改该部件的局部设置。曲线显示新件在寿命为正条件下的生存概率，即使在役件已有初龄，横轴也从零起算。“恢复继承值”会移除该部件的局部设置和初龄。“模型设置”提供全部输入表。项目 JSON 中可选的顶层 `layout` 以部件 ID 为键，每项可填显示名称 `label` 和范围为 ±1,000,000 的绘图坐标 `x`、`y`。拖动只改图面位置，物理坐标、寿命相关性和费用不受影响。
+
+点击“连线”，先选起点再选终点。直接点击已有的线可移除它。编辑串联或并联的连线后，系统转为有向网络。图形模式保留端点 `@in` 和 `@out`，每个部件用 `unit:<id>` 表示。每条入边要求目标部件可用。通往 OUT 的末边复用最后一个部件的状态和寿命，无需额外抽样。每个图块都须能从 IN 到达，并能通往 OUT。模拟前要确认方向及旁路，旁路可能使单个部件失效后系统仍然可用。割集、K 取 N 及任意边标签的网络通过设置表编辑逻辑，仍可在部件清单中编辑参数。结构撤销最多保留 15 步，修改参数后会重置。
+
+“模拟”在本机服务中保留一个批次。“保存批次输入”导出提交时规范化的模型和主种子，不受之后修改草稿的影响。点击分布图中有记录的条形，再选一条路径“回放”。程序用提交的模型和该条种子重新执行，日志为 `DETAILED`，不采集快照。滑杆依事件顺序移动，同一时刻的事件也能逐个核对。部件失效时系统可能仍正常，系统状态变化请看 E03 和 E04。右侧分别列出截至当前事件的费用和整条路径的最终结果。“加入比较”在当前标签页最多保留 4 份摘要。请先导出原始 CSV 和批次输入再清除批次。刷新会丢失草稿与比较摘要，已完成批次在清除或退出本机服务前仍可访问。
+
 ### Excel 与 JSON
 
-使用[模板](../reliability_core/inputs/assets/template.xlsx)，保留全部 8 个原表名。前两表从第 5 行填 B 列，C 列字段名必须全部保留。其他表保留第 5 行英文字段名，从第 6 行开始录入。清空示例行，把公式粘贴为值。时间填数值，有前导零的编号填文本。读取时跳过空行，拒绝公式。上限为压缩后 8 MiB、展开后 32 MiB、256 个压缩条目。请勿加密或使用宏。
+使用[英文模板](../reliability_core/inputs/assets/template-en.xlsx)或[中文模板](../reliability_core/inputs/assets/template.xlsx)，保留全部 8 个原表名。前两表从第 5 行填 B 列，C 列字段名必须全部保留。其他表保留第 5 行英文字段名，从第 6 行开始录入。清空示例行，把公式粘贴为值。时间填数值，有前导零的编号填文本。读取时跳过空行，拒绝公式。上限为压缩后 8 MiB、展开后 32 MiB、256 个压缩条目。请勿加密或使用宏。
 
 | 工作表 → 项目键 | 字段与行含义 |
 | --- | --- |
@@ -205,7 +213,7 @@ print(result.timeline(codes=["E03", "E08"]))
 
 | 调用或对象 | 返回值与限制 |
 | --- | --- |
-| `example()`, `template_bytes()` | 分别返回新的合成示例字典和随包工作簿字节。 |
+| `example()`, `template_bytes(language="zh-CN")` | 分别返回新的合成示例字典和随包工作簿字节，传入 `language="en"` 可获取英文模板。 |
 | `load_excel(source)` | 接受文件名、Path 或 bytes，返回项目字典。再用 `prepare` 校验模型。 |
 | `compare_lifetimes(times, failed=None, *, candidates=..., bins=8)` | 一维正时长，标志默认全为失效。从第 4 节五种候选中选不重复的模型，分箱数为整数且 ≥2。返回 `n`、`failures`、`censored`、`edges`、`observed`、`ranking`、`skipped`。每个排名项含 `family`、`parameters`、`js`、`mass`。跳过的模型对应失败原因。 |
 | `pair_table(components, correlation)` | 每对位置计算一次 `correlation(row_a, row_b)`，返回可填入 `pairs` 的行列表。 |
@@ -419,13 +427,18 @@ assert 1 - 0.05**(1/m) < 0.0001 <= 1 - 0.05**(1/(m-1))
 
 | 路径 | 请求与响应 |
 | --- | --- |
-| `GET /`, `/app.js`, `/batch.js`, `/style.css` | 本机网页及静态资源。 |
-| `GET /guide`, `GET /template.xlsx` | 分别返回双语 HTML 手册和可下载的工作簿字节。 |
-| `GET /schema` | 返回 `schema`、`example`、`outputs`。输出目录含 `summary`、`components`、`periods`、`defaults`、`max_workers`、`max_runs`。 |
+| `GET /`, `/app.js`, `/language.js`, `/diagram.js`, `/replay.js`, `/batch.js`, `/style.css` | 本机网页及静态资源。 |
+| `GET /guide`, `GET /template.xlsx`, `GET /template-en.xlsx` | 分别返回双语 HTML 手册和可下载的工作簿字节。 |
+| `GET /schema` | 返回 `schema`、`example`、`pump`、`outputs`。输出目录含 `summary`、`components`、`periods`、`defaults`、`max_workers`、`max_runs`。 |
 | `POST /import` | 以 `application/octet-stream` 提交 XLSX 原始字节，返回解析项目，仍须校验。 |
 | `POST /prepare`, `POST /run` | 直接提交项目。均返回 `report`。试跑还返回 `summary` 与最多 15 批事件的 `timeline` 预览。 |
+| `POST /curve` | 输入项目形式的单部件寿命配置，将展开值填入 `defaults`，可附 `samples`。返回年龄 `x`、生存概率 `y` 和最佳拟合 `winner` 或空值。 |
+| `POST /trace` | 发送项目，返回空的 `run_id`、`project`、`summary` 和带检测读数 `observations` 的有序 `events`。事件与读数合计上限 25,000 条。 |
+| `POST /batch/project` | 发送 `id`，获取已完成批次的规范化项目，包含主种子。 |
+| `POST /batch/paths` | 发送 `id`、`metric`、从零起算的分组 `bin` 和偏移 `offset`。返回 `id`、`total` 和最多 20 条 `items`，含 `run_id`、`value` 和 `seed`。分箱使用原始边界值，仅最后一箱包含右端点。 |
+| `POST /batch/replay` | 发送 `id` 和从 1 开始的 `run_id`。返回对应路径的回放，`summary` 含原路径种子。 |
 | `POST /batch` | 提交 `project`，可选 `outputs`（Outputs 五字段）和 `workers`。返回运行状态与 `id`。 |
-| `GET /batch` | 获取当前状态，初始为 `{"state":"empty"}`。轮询至完成、取消或错误。 |
+| `GET /batch` | 获取当前状态，初始为 `{"state":"empty"}`。可选的 `trend` 按路径编号列出完成数和累计故障比例。轮询至完成、取消或错误。 |
 | `GET /batch/{id}/raw.csv` | 按当前已完成编号下载 CSV 流。编号无效或尚不可下载返回 404。 |
 | `POST /batch/cancel`, `POST /batch/clear` | 提交 `{"id":"…"}`。取消异步完成，请等终态再清除。两者都返回状态。 |
 

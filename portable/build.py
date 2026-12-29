@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 RUNTIME = HERE / "runtime.lock.json"
 NAME = "relipath"
-ZIP_NAME = NAME + "-0.1.0-dev3-Windows-x64.zip"
+ZIP_NAME = NAME + "-0.1.0-dev4-Windows-x64.zip"
 
 
 def digest(path):
@@ -132,7 +132,7 @@ def assemble(work, cache):
     for file in source.rglob("*"):
         if (
             file.is_file()
-            and file.suffix in (".py", ".html", ".css", ".js", ".xlsx")
+            and file.suffix in (".py", ".html", ".css", ".js", ".xlsx", ".json")
             and "__pycache__" not in file.parts
         ):
             dest = package / file.relative_to(source)
@@ -143,8 +143,10 @@ def assemble(work, cache):
     shutil.copyfile(guide, assets / guide.name)
     shutil.copyfile(guide, folder / guide.name)
     (folder / "examples").mkdir()
+    shutil.copyfile(assets / "pump-station.json", folder / "examples/pump-station.json")
     for name in ("policy-A.json", "policy-B.json"):
         shutil.copyfile(ROOT / "docs/examples" / name, folder / "examples" / name)
+    shutil.copyfile(assets / "template-en.xlsx", folder / "reliability-input-en.xlsx")
     shutil.copyfile(assets / "template.xlsx", folder / "reliability-input.xlsx")
     start = (HERE / "START.txt").read_text(encoding="utf8").replace("\n", "\r\n")
     (folder / "START.txt").write_bytes(start.encode("utf-8-sig"))

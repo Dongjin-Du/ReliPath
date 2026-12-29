@@ -16,6 +16,7 @@ from .excel import MAX_BYTES, load_excel, template_bytes
 from .jobs import CATALOG, Jobs
 from .preprocess import prepare
 from .schema import SCHEMA, TABLES, example
+from .visual import replay, select_paths, survival, trace
 
 
 def guide_html():
@@ -26,7 +27,7 @@ def guide_html():
     return source.read_text(encoding="utf-8")
 
 
-def _preview(project):
+def _guarded_run(project):
     system = project.system
     if (system.end - system.start) / system.period > 10000 or len(project.plan.snapshots) > 8:
         raise ValueError("网页试跑最多 10,000 个汇总区间和 8 个快照，更多请用 Python")
@@ -38,7 +39,11 @@ def _preview(project):
             raise ValueError("试跑超出网页预览范围，请缩短时段或使用 Python API")
         return False
 
-    result = replace(project, system=replace(system, stop=guard)).run()
+    return replace(project, system=replace(system, stop=guard)).run()
+
+
+def _preview(project):
+    result = _guarded_run(project)
     return {"summary": result.summary, "timeline": result.timeline(limit=15)}
 
 
@@ -46,12 +51,22 @@ def _process(route, payload, jobs):
     if route == "/import":
         return load_excel(payload)
     raw = json.loads(payload.decode("utf-8-sig"))
+    if not isinstance(raw, dict):
+        raise ValueError("Expected a project or query object")
+    if route == "/batch/project":
+        batch = jobs.fetch(raw.get("id"))
+        if not batch:
+            raise ValueError("Batch unavailable")
+        spec = batch.project.spec
+        return {**spec, "system": {**spec["system"], "seed": batch.project.plan.seed}}
+    if route == "/batch/paths":
+        return select_paths(jobs, raw)
+    if route == "/batch/replay":
+        return replay(jobs, raw, _guarded_run)
     if route in {"/batch/cancel", "/batch/clear"}:
-        if not isinstance(raw, dict):
-            raise ValueError("需要批次编号")
         return jobs.control(route.rsplit("/", 1)[1], raw.get("id"))
     if route == "/batch":
-        if not isinstance(raw, dict) or set(raw) - {"project", "outputs", "workers"}:
+        if set(raw) - {"project", "outputs", "workers"}:
             raise ValueError("需要 project、outputs、workers")
         options, workers = raw.get("outputs", {}), raw.get("workers", "auto")
         raw = raw.get("project")
@@ -61,11 +76,15 @@ def _process(route, payload, jobs):
         raise ValueError("网页最多 1,024 条结构事件、20,000 条明细，请使用 Python API")
     if len(raw.get("stages", [])) > 50:
         raise ValueError("网页最多 50 个阶段")
+    if route == "/curve":
+        return survival(raw)
     project = prepare(raw, max_components=512)
     if project.plan.seed >= 2**53 or project.plan.runs >= 2**53:
         raise ValueError("网页端 seed 和 M 需小于 2^53，请用 Python 保留更大整数")
     if route == "/batch":
         return jobs.start(project, options, workers)
+    if route == "/trace":
+        return trace(project, _guarded_run)
     response = {"report": project.report}
     if route == "/run":
         response.update(_preview(project))
@@ -103,19 +122,23 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header(
             "Content-Security-Policy",
-            policy + "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+            policy
+            + "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
         )
-        if self.path == "/template.xlsx":
-            self.send_header("Content-Disposition", 'attachment; filename="reliability-input.xlsx"')
+        if self.path in {"/template.xlsx", "/template-en.xlsx"}:
+            suffix = "-en" if self.path == "/template-en.xlsx" else ""
+            self.send_header(
+                "Content-Disposition", f'attachment; filename="reliability-input{suffix}.xlsx"'
+            )
         self.end_headers()
         self.wfile.write(content)
 
     def do_GET(self):
         if not self._valid():
             return self.send_error(403)
-        if self.path == "/template.xlsx":
+        if self.path in {"/template.xlsx", "/template-en.xlsx"}:
             return self._send(
-                template_bytes(),
+                template_bytes("en" if self.path == "/template-en.xlsx" else "zh-CN"),
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             )
         if self.path == "/schema":
@@ -123,6 +146,11 @@ class _Handler(BaseHTTPRequestHandler):
                 dict(
                     schema=SCHEMA,
                     example=example(),
+                    pump=json.loads(
+                        files(__package__)
+                        .joinpath("assets", "pump-station.json")
+                        .read_text(encoding="utf-8")
+                    ),
                     outputs=CATALOG,
                     exit_token=self.server.exit_token,
                 )
@@ -150,6 +178,9 @@ class _Handler(BaseHTTPRequestHandler):
         assets = {
             "/": ("index.html", "text/html"),
             "/app.js": ("app.js", "text/javascript"),
+            "/diagram.js": ("diagram.js", "text/javascript"),
+            "/replay.js": ("replay.js", "text/javascript"),
+            "/language.js": ("language.js", "text/javascript"),
             "/batch.js": ("batch.js", "text/javascript"),
             "/style.css": ("style.css", "text/css"),
         }
@@ -173,6 +204,11 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if self.path not in {
             "/prepare",
+            "/trace",
+            "/curve",
+            "/batch/replay",
+            "/batch/project",
+            "/batch/paths",
             "/run",
             "/import",
             "/batch",

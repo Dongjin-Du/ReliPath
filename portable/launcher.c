@@ -23,6 +23,10 @@ static wchar_t url[80], directory[32768], executable[32768], cmd[32768];
 static char reply[4096];
 static DWORD received;
 
+static const wchar_t *ui(const wchar_t *en, const wchar_t *zh) {
+    return PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_CHINESE ? zh : en;
+}
+
 static int px(int size) { return MulDiv(size, dpi, 96); }
 
 static void report(HWND parent, const wchar_t *message) {
@@ -93,7 +97,7 @@ static BOOL start_service(void) {
 static void open_browser(HWND w) {
     if (!url[0] || testing || closing) return;
     if ((INT_PTR)ShellExecuteW(w, L"open", url, NULL, NULL, SW_SHOWNORMAL) <= 32)
-        SetWindowTextW(status,L"请复制上方地址，粘贴到浏览器地址栏。");
+        SetWindowTextW(status,ui(L"Copy the address above into your browser.", L"请复制上方地址，粘贴到浏览器地址栏。"));
 }
 
 static void fail(HWND w, LPCWSTR reason) {
@@ -120,12 +124,12 @@ static void poll(HWND w) {
             char *end = NULL;
             long port = strtol(reply, &end, 10);
             if (port < 1 || port > 65535 || *end != '\n') {
-                fail(w, L"本地服务地址无效。");
+                fail(w, ui(L"Invalid local address.", L"本地服务地址无效。"));
                 return;
             }
             swprintf(url, ARRAYSIZE(url), L"http://127.0.0.1:%ld/", port);
             SetWindowTextW(address, url);
-            SetWindowTextW(status, L"本机服务运行中。关闭网页后，可在这里重新打开。");
+            SetWindowTextW(status, ui(L"Running locally. You can reopen the browser here.", L"本机服务运行中。关闭网页后，可在这里重新打开。"));
             EnableWindow(view, TRUE);
             if (testing) {
                 char line[80];
@@ -137,25 +141,25 @@ static void poll(HWND w) {
     if (WaitForSingleObject(server, 0) == WAIT_OBJECT_0) {
         GetExitCodeProcess(server, &code);
         if (!closing && (code || !url[0])) {
-            fail(w, L"本地服务意外结束。请完整解压到本机文件夹，再重新启动。");
+            fail(w, ui(L"The local server stopped. Extract the entire ZIP to a local folder and try again.", L"本地服务意外结束。请完整解压到本机文件夹，再重新启动。"));
         } else DestroyWindow(w);
     } else if (closing && GetTickCount() - stop_time > 10000) {
         DestroyWindow(w);
     } else if (!closing && !url[0] && GetTickCount() - start_time > 120000) {
-        fail(w, L"本地服务未能在两分钟内启动。请检查文件是否解压完整。");
+        fail(w, ui(L"Startup took over two minutes. Check that all files have been extracted.", L"本地服务未能在两分钟内启动。请检查文件是否解压完整。"));
     }
 }
 
 static LRESULT CALLBACK window_proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
     case WM_CREATE:
-        font = CreateFontW(-px(15),0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Microsoft YaHei UI");
-        heading = CreateFontW(-px(21),0,0,0,FW_SEMIBOLD,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Microsoft YaHei UI");
-        widget(w,L"STATIC",L"relipath  ·  可靠性工作台",0,22,18,390,34,0,heading);
-        address = widget(w,L"EDIT",L"正在加载本地计算环境…",ES_READONLY|WS_TABSTOP,22,62,405,26,0,font);
-        status = widget(w,L"STATIC",L"工作台就绪后会自动打开浏览器。",0,22,95,405,30,0,font);
-        view = widget(w,L"BUTTON",L"打开浏览器",WS_DISABLED|WS_TABSTOP|BS_DEFPUSHBUTTON,20,140,185,39,OPEN_BROWSER,font);
-        widget(w,L"BUTTON",L"退出程序",WS_TABSTOP,220,140,185,39,STOP_APP,font);
+        font = CreateFontW(-px(15),0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui(L"Segoe UI", L"Microsoft YaHei UI"));
+        heading = CreateFontW(-px(21),0,0,0,FW_SEMIBOLD,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,ui(L"Segoe UI", L"Microsoft YaHei UI"));
+        widget(w,L"STATIC",ui(L"relipath  ·  Reliability workbench", L"relipath  ·  可靠性工作台"),0,22,18,390,34,0,heading);
+        address = widget(w,L"EDIT",ui(L"Loading local runtime…", L"正在加载本地计算环境…"),ES_READONLY|WS_TABSTOP,22,62,405,26,0,font);
+        status = widget(w,L"STATIC",ui(L"Your browser will open when the workbench is ready.", L"工作台就绪后会自动打开浏览器。"),0,22,95,405,30,0,font);
+        view = widget(w,L"BUTTON",ui(L"Open browser", L"打开浏览器"),WS_DISABLED|WS_TABSTOP|BS_DEFPUSHBUTTON,20,140,185,39,OPEN_BROWSER,font);
+        widget(w,L"BUTTON",ui(L"Exit", L"退出程序"),WS_TABSTOP,220,140,185,39,STOP_APP,font);
         return 0;
     case WM_TIMER:
         poll(w);
@@ -172,13 +176,13 @@ static LRESULT CALLBACK window_proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_CLOSE:
         if (closing) return 0;
         if (!testing && url[0] && MessageBoxW(w,
-            L"退出将停止计算并清除内存数据。请先保存项目和 CSV。\n\n确定退出？",
+            ui(L"Exiting stops the simulation and clears data in memory. Save your project and CSV first.\n\nExit now?", L"退出将停止计算并清除内存数据。请先保存项目和 CSV。\n\n确定退出？"),
             title, MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION) != IDYES) return 0;
         closing = TRUE;
         stop_time = GetTickCount();
         SetEvent(stop_event);
         EnableWindow(view,FALSE);
-        SetWindowTextW(status,L"正在停止本地服务与计算进程…");
+        SetWindowTextW(status,ui(L"Shutting down the server and workers…", L"正在停止本地服务与计算进程…"));
         return 0;
     case WM_DESTROY:
         KillTimer(w, 1);
@@ -219,7 +223,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE prev, LPWSTR args, int show) {
     ShowWindow(w, SW_SHOWNORMAL);
     UpdateWindow(w);
     if (!start_service()) {
-        fail(w,L"无法启动计算环境。请将 ZIP 全部解压，保留 runtime 文件夹，再双击 relipath.exe。");
+        fail(w,ui(L"Cannot start the runtime. Extract the entire ZIP, keep the runtime folder and double-click relipath.exe.", L"无法启动计算环境。请将 ZIP 全部解压，保留 runtime 文件夹，再双击 relipath.exe。"));
     } else SetTimer(w,1,150,NULL);
     MSG msg;
     while (GetMessageW(&msg,NULL,0,0)>0) {

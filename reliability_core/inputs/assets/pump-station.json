@@ -1,0 +1,155 @@
+{
+  "system": {
+    "name": "Pump station",
+    "start": 0,
+    "end": 30,
+    "time_unit": "year",
+    "period": 1,
+    "n": 4,
+    "topology": "network",
+    "source": "@in",
+    "sink": "@out",
+    "mode": "independent",
+    "runs": 1000,
+    "seed": 1,
+    "level": "STANDARD"
+  },
+  "defaults": {
+    "family": "weibull",
+    "p1": 2.5,
+    "p2": 12,
+    "age": 0,
+    "every": 2,
+    "threshold": 0.8,
+    "preventive": "replace",
+    "corrective": "replace",
+    "noise": 0.03,
+    "online": 1,
+    "replacement_duration": 0.04,
+    "failure_cost": 10000,
+    "maintenance_cost": 1000,
+    "inspection_cost": 100
+  },
+  "components": [
+    {
+      "id": "F1"
+    },
+    {
+      "id": "P1"
+    },
+    {
+      "id": "P2"
+    },
+    {
+      "id": "V1"
+    }
+  ],
+  "layout": {
+    "F1": {
+      "label": "Filter"
+    },
+    "P1": {
+      "label": "Pump A"
+    },
+    "P2": {
+      "label": "Pump B"
+    },
+    "V1": {
+      "label": "Valve"
+    }
+  },
+  "overrides": [
+    {
+      "scope": "component",
+      "id": "F1",
+      "field": "family",
+      "value": "exponential"
+    },
+    {
+      "scope": "component",
+      "id": "F1",
+      "field": "p1",
+      "value": 0.08
+    },
+    {
+      "scope": "component",
+      "id": "F1",
+      "field": "every",
+      "value": 1
+    },
+    {
+      "scope": "component",
+      "id": "F1",
+      "field": "threshold",
+      "value": 0.75
+    },
+    {
+      "scope": "component",
+      "id": "V1",
+      "field": "family",
+      "value": "lognormal"
+    },
+    {
+      "scope": "component",
+      "id": "V1",
+      "field": "p1",
+      "value": 2.6
+    },
+    {
+      "scope": "component",
+      "id": "V1",
+      "field": "p2",
+      "value": 0.4
+    },
+    {
+      "scope": "component",
+      "id": "V1",
+      "field": "every",
+      "value": 1
+    },
+    {
+      "scope": "component",
+      "id": "V1",
+      "field": "threshold",
+      "value": 0.7
+    }
+  ],
+  "links": [
+    {
+      "kind": "edge",
+      "source": "@in",
+      "target": "unit:F1",
+      "id": "F1"
+    },
+    {
+      "kind": "edge",
+      "source": "unit:F1",
+      "target": "unit:P1",
+      "id": "P1"
+    },
+    {
+      "kind": "edge",
+      "source": "unit:F1",
+      "target": "unit:P2",
+      "id": "P2"
+    },
+    {
+      "kind": "edge",
+      "source": "unit:P1",
+      "target": "unit:V1",
+      "id": "V1"
+    },
+    {
+      "kind": "edge",
+      "source": "unit:P2",
+      "target": "unit:V1",
+      "id": "V1"
+    },
+    {
+      "kind": "edge",
+      "source": "unit:V1",
+      "target": "@out",
+      "id": "V1"
+    }
+  ]
+}

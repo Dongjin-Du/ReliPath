@@ -78,7 +78,12 @@ def compare(url, project, workers):
     assert len(rows) == result["completed"] == len(set(row["seed"] for row in rows))
     assert int(rows[0]["seed"]) == project["system"]["seed"]
     assert "component[P1].failures" in rows[0] and "period[8].total_cost" in rows[0]
-    http(url + "batch/clear", {"id": result["id"]})
+    key = {"id": result["id"]}
+    assert result["trend"][-1][0] == len(rows)
+    replay = http(url + "batch/replay", {**key, "run_id": 2})
+    assert replay["summary"]["total_cost"] == float(rows[1]["total_cost"])
+    assert http(url + "batch/project", key)["system"]["seed"] == project["system"]["seed"]
+    http(url + "batch/clear", key)
     print("Rows", len(rows), "workers", workers, "CSV", hashlib.sha256(raw).hexdigest(), flush=True)
     return raw, result["statistics"]
 
@@ -118,6 +123,14 @@ def test_app(app, force):
         assert book == (app.parent / "reliability-input.xlsx").read_bytes()
         example = http(url + "import", book)
         assert example == schema["example"]
+        for asset in ("language.js", "diagram.js", "batch.js", "replay.js"):
+            assert http(url + asset)
+        english = http(url + "template-en.xlsx")
+        assert english == (app.parent / "reliability-input-en.xlsx").read_bytes()
+        assert http(url + "import", english)["defaults"] == example["defaults"]
+        assert http(url + "curve", schema["pump"])["y"][0] == 1
+        path = http(url + "trace", schema["pump"])
+        assert path["summary"]["failures"] > 0 and path["events"]
         example["system"]["runs"] = 96
         if not force:
             assert http(url + "run", example)["summary"]["seed"] == example["system"]["seed"]

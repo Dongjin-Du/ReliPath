@@ -2,7 +2,7 @@
 
 [English](manual.en.md) · [完整手册](full.zh-CN.md) · [工程师快速入门](quickstart.zh-CN.md)
 
-**单次模拟 · Python 3.10+ · 开发版 0.1.0.dev3**　[输入 API、Excel 与本地网页](input-api.zh-CN.md) · [配套 Notebook](../Single_Run.ipynb) · [模型定义](../reliability_core/models.py) · [事件实现](../reliability_core/engine.py)
+**单次模拟 · Python 3.10+ · 开发版 0.1.0.dev4**　[输入 API、Excel 与本地网页](input-api.zh-CN.md) · [配套 Notebook](../Single_Run.ipynb) · [模型定义](../reliability_core/models.py) · [事件实现](../reliability_core/engine.py)
 
 一段管道每隔十年才检一次，期间坏了三次，账上应该有几笔费用？两台泵各停两年，并联运行时全站停了多久？已经维护了三十年的设施，今天开始停维还能撑多久？本手册用可核对的算例回答这些问题。
 

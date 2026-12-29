@@ -185,6 +185,7 @@ def execute(
     workers="auto",
     extra=None,
     progress=None,
+    _observe=None,
     cancelled=None,
     optimized=True,
     chunk_size=None,
@@ -203,7 +204,13 @@ def execute(
     jobs = _jobs(project.plan.seed, total)
     records = []
 
+    observed = 0
+
     def report():
+        nonlocal observed
+        if _observe and len(records) > observed:
+            _observe(records[observed:])
+            observed = len(records)
         if progress:
             progress(len(records), total)
 

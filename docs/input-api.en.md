@@ -2,25 +2,25 @@
 
 [中文](input-api.zh-CN.md) · [Full field and API reference](full.en.md) · [Engineer quick start](quickstart.en.md) · [Single-run examples](manual.en.md)
 
-**0.1.0.dev3** · Each Python block runs independently after `python -m pip install .` from the source root. Use a working directory where it is safe to write the example files.
+**0.1.0.dev4** · Each Python block runs independently after `python -m pip install .` from the source root. Use a working directory where it is safe to write the example files.
 
 [Workbook](#start) · [Overrides](#schema) · [Fitting](#lifetime) · [Dependence](#dependence) · [Structure](#structure) · [Inspection](#maintenance) · [Stages](#stages) · [Sample size](#plan) · [Extensions](#api) · [Diagnostics](#errors) · [Batches](#batch)
 
 <a id="start"></a>
 ## 1. Check a workbook before running it
 
-Start with [the packaged template](../reliability_core/inputs/assets/template.xlsx) or `python -m reliability_core.inputs`. The synthetic water line has three sections in series. A failure at any section interrupts service. P1 and P2 have three-year intervals, while P3 has a two-year interval. The sections share a lifetime sample, and use a spatial rank correlation model with spacing 100 and length 150. The threshold is 0.8 and replacement takes 0.1 years.
+Start with [the packaged template](../reliability_core/inputs/assets/template-en.xlsx) or choose **Project → Pipeline example** after starting `python -m reliability_core.inputs`. The synthetic water line has three sections in series. A failure at any section interrupts service. P1 and P2 have three-year intervals, while P3 has a two-year interval. The sections share a lifetime sample, and use a spatial rank correlation model with spacing 100 and length 150. The threshold is 0.8 and replacement takes 0.1 years.
 
-The workbook is an input format. Importing it does not change its contents. Read the [sheet map](full.en.md#project) before entering your data. In particular, preserve the Chinese sheet names and the keys on the template. A text ID such as `P001` is safer than a numeric ID with custom formatting.
+The workbook is an input format. Importing it does not change its contents. Read the [sheet map](full.en.md#project) before entering your data. In particular, preserve the original sheet names and the keys on the template. A text ID such as `P001` is safer than a numeric ID with custom formatting.
 
 ```python
 from pathlib import Path
 from reliability_core.inputs import example, load_excel, prepare, template_bytes
 
 path = Path("demo-input.xlsx")
-path.write_bytes(template_bytes())
+path.write_bytes(template_bytes('en'))
 spec = load_excel(path)
-assert spec == example()
+assert spec['defaults'] == example()['defaults']
 p = prepare(spec)
 assert p.report["order"] == ["P1", "P2", "P3"]
 assert [c.policy.every for c in p.system.components] == [3, 3, 2]

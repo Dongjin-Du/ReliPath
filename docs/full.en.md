@@ -1,7 +1,7 @@
 # relipath · Full manual
 [中文](full.zh-CN.md) · [Engineer quick start](quickstart.en.md) · [Project home](../README.md)
 
-**0.1.0.dev3 · Python 3.10+ · Local CPU execution**
+**0.1.0.dev4 · Python 3.10+ · Local CPU execution**
 
 One **position** is one place in the system. Installing a new pump changes its **instance** and keeps its position. One **path** tracks the entire system across the observation window, including successive installations. A **batch** is M paths for one project. Define what counts as loss of service before choosing a maintenance policy.
 
@@ -62,22 +62,30 @@ assert result.periods[10]["inspection_cost"] == 100
 print(result.timeline(codes=["E03", "E08"]))
 ```
 
-A project is a mapping. Use `system` and `defaults` objects, six optional arrays of row objects and, for dense dependence only, a top-level `matrix`. Unknown fields fail validation. Blank or null scalar entries are omitted. Use finite numbers, integer counts, 0/1 flags and case-sensitive identifiers. Use a single time unit, one currency and consistent spatial units. No automatic conversion, inflation or discounting occurs.
+A project is a mapping. Use `system` and `defaults` objects, six optional arrays of row objects an optional presentation object `layout` and, for dense dependence only, a top-level `matrix`. Unknown fields fail validation. Blank or null scalar entries are omitted. Use finite numbers, integer counts, 0/1 flags and case-sensitive identifiers. Use a single time unit, one currency and consistent spatial units. No automatic conversion, inflation or discounting occurs.
+
+### Visual model and replay
+
+**Project → Pump station** loads a synthetic example with two parallel pumps. **Model** edits the draft. Select a component to set its overrides and see its as-new survival law conditional on positive life. The plot uses age from zero, even when an installed component already has age. **Reset overrides** restores inherited values and clears that component's age. **Settings** exposes the input tables. Moving a block edits only the optional JSON `layout` object, keyed by component ID. Each value accepts a display `label` and drawing coordinates `x`, `y` within ±1,000,000. Physical coordinates, lifetime dependence and costs stay unchanged.
+
+**Connect** takes an origin click and a destination click. Click a wire to remove it. Editing the wiring of a series or parallel diagram converts it to a directed network. The visual format reserves `@in` and `@out`, with one `unit:<id>` node per position. Each incoming edge requires its destination component. The final edge to OUT requires the last component again, using that same state and lifetime. Every drawn component must be reachable from IN and able to reach OUT. Check flow direction and redundancy before simulating. A bypass can keep a system operating after failure of a component. Use the tables for cut sets, K-out-of-N logic and networks with arbitrary edge labels. Their component inventory remains editable. Undo covers up to 15 diagram changes and resets after parameter edits.
+
+**Simulation** keeps one batch on the server. **Save batch inputs** captures its normalized project and master seed even if the draft changes. Select a nonempty distribution bar and choose a path in the list. **Replay** reruns that seed on the submitted model at `DETAILED` level without snapshots. The scrubber follows event order, including events at the same time. A failed component can leave the system operational. Check E03 and E04 for system transitions. The side panel distinguishes cumulative cost through the current event from full-path totals. **Pin to compare** stores up to four summaries in the current tab. Export CSV and batch inputs before clearing raw records. Refreshing loses the draft and comparisons. A completed batch remains available until cleared or the local server exits.
 
 ### Excel and JSON
 
-Use the [template](../reliability_core/inputs/assets/template.xlsx). Keep all eight original worksheet names. Enter values in column B from row 5 on the first two sheets, leaving every key in C. Keep the English field names on row 5 of the other sheets and enter rows from 6. Remove example rows. Paste formulas as values. Use numeric times and text IDs to preserve leading zeros. The reader skips empty rows and rejects formulas. Limits are 8 MiB compressed, 32 MiB expanded and 256 archive entries. Avoid encryption and macros.
+Use the [English template](../reliability_core/inputs/assets/template-en.xlsx) or the [Chinese template](../reliability_core/inputs/assets/template.xlsx). Keep all eight original worksheet names. Enter values in column B from row 5 on the first two sheets, leaving every key in C. Keep the English field names on row 5 of the other sheets and enter rows from 6. Remove example rows. Paste formulas as values. Use numeric times and text IDs to preserve leading zeros. The reader skips empty rows and rejects formulas. Limits are 8 MiB compressed, 32 MiB expanded and 256 archive entries. Avoid encryption and macros.
 
 | Worksheet → key | Fields and row meaning |
 | --- | --- |
-| 系统设置 → `system` | Project, time, structure, dependence and run settings in section 3. |
-| 部件默认 → `defaults` | Shared component fields in section 3. |
-| 部件位置 → `components` | Required `id`. Optional `group`, `x`, `y`, `z`, `age`. Row order defines matrix indices. Unique IDs without commas. |
-| 局部设置 → `overrides` | `scope` is `group` or `component`. Supply matching `id`, a defaults key as `field` and its `value`. One assignment per scope, ID and field. |
-| 寿命记录 → `samples` | `sample` group, positive `time`, `failed` 1 for an observed failure or 0 for right censoring. |
-| 相关关系 → `pairs` | Position IDs `left`, `right` and coefficient `rho`. Each unordered pair appears once. |
-| 结构事件 → `links` | `kind`, `source`, `target`, `id`. Meaning depends on the event type in section 5. |
-| 维护阶段 → `stages` | Ordered `name`, `until`, `value` and optional `every`, `threshold`, `preventive`, `corrective`. See section 6. |
+| System / 系统设置 → `system` | Project, time, structure, dependence and run settings in section 3. |
+| Defaults / 部件默认 → `defaults` | Shared component fields in section 3. |
+| Components / 部件位置 → `components` | Required `id`. Optional `group`, `x`, `y`, `z`, `age`. Row order defines matrix indices. Unique IDs without commas. |
+| Overrides / 局部设置 → `overrides` | `scope` is `group` or `component`. Supply matching `id`, a defaults key as `field` and its `value`. One assignment per scope, ID and field. |
+| Samples / 寿命记录 → `samples` | `sample` group, positive `time`, `failed` 1 for an observed failure or 0 for right censoring. |
+| Pairs / 相关关系 → `pairs` | Position IDs `left`, `right` and coefficient `rho`. Each unordered pair appears once. |
+| Links / 结构事件 → `links` | `kind`, `source`, `target`, `id`. Meaning depends on the event type in section 5. |
+| Stages / 维护阶段 → `stages` | Ordered `name`, `until`, `value` and optional `every`, `threshold`, `preventive`, `corrective`. See section 6. |
 
 Resolve defaults → group → component, then apply the row age. Giving age both on a position row and as a component override is an error. Stage changes apply later. The web editor saves project JSON only. Archive the seed, software versions, selected outputs, CSV and any Python callbacks separately. Project files may contain raw observations.
 
@@ -205,7 +213,7 @@ Period 1 includes the start. Later periods are (left, right]. An event exactly a
 
 | Call or object | Result and constraints |
 | --- | --- |
-| `example()`, `template_bytes()` | Fresh synthetic project dictionary and packaged workbook bytes, respectively. |
+| `example()`, `template_bytes(language="zh-CN")` | Fresh synthetic project dictionary and workbook bytes. Use `language="en"` for the English template. |
 | `load_excel(source)` | Accept a filename, Path or bytes. Return a project dictionary. Call `prepare` next to validate the model. |
 | `compare_lifetimes(times, failed=None, *, candidates=..., bins=8)` | Positive 1D times. Flags default to all failures. Choose distinct candidates from section 4's five fitted laws, integer bins ≥2. Returns `n`, `failures`, `censored`, `edges`, `observed`, `ranking` and `skipped`. Each ranking item has `family`, `parameters`, `js` and `mass`. Skipped candidates map to errors. |
 | `pair_table(components, correlation)` | Evaluate `correlation(row_a, row_b)` once per unordered pair. Return a list ready for `pairs`. |
@@ -419,13 +427,18 @@ The required 29,956 zero-hit paths assume a fixed policy, sample size and event 
 
 | Route | Request and response |
 | --- | --- |
-| `GET /`, `/app.js`, `/batch.js`, `/style.css` | Local interface and static resources. |
-| `GET /guide`, `GET /template.xlsx` | Bilingual HTML manual and downloadable workbook bytes respectively. |
-| `GET /schema` | `schema`, `example` and `outputs`. The output catalog includes `summary`, `components`, `periods`, `defaults`, `max_workers` and `max_runs`. |
+| `GET /`, `/app.js`, `/language.js`, `/diagram.js`, `/replay.js`, `/batch.js`, `/style.css` | Local interface and static resources. |
+| `GET /guide`, `GET /template.xlsx`, `GET /template-en.xlsx` | Bilingual HTML manual and downloadable workbook bytes respectively. |
+| `GET /schema` | `schema`, `example`, `pump` and `outputs`. The output catalog includes `summary`, `components`, `periods`, `defaults`, `max_workers` and `max_runs`. |
 | `POST /import` | Raw XLSX bytes as `application/octet-stream`. Returns the parsed project. Validate separately. |
 | `POST /prepare`, `POST /run` | Send the project directly. Both return `report`. Run also returns `summary` and a `timeline` preview of up to 15 batches. |
+| `POST /curve` | Project with one component's resolved lifetime in `defaults` and optional `samples`. Returns age `x`, survival `y` and fitted `winner` or null. |
+| `POST /trace` | Project → `run_id` (null), `project`, `summary` and ordered `events` including `observations`. Replay is limited to 25,000 events plus observations combined. |
+| `POST /batch/project` | Send `id` to retrieve the completed batch's normalized project including seed. |
+| `POST /batch/paths` | Send `id`, `metric`, zero-based `bin` and `offset`. Returns `id`, `total` and up to 20 `items` with `run_id`, `value`, `seed`. Uses unrounded edges, including the right edge only for the last bin. |
+| `POST /batch/replay` | Send `id` and one-based `run_id`. Returns the trace for that path with its original seed in `summary`. |
 | `POST /batch` | Send `project`, optional `outputs` using the five Outputs fields and optional `workers`. Returns the running job with its `id`. |
-| `GET /batch` | Current job status, initially `{"state":"empty"}`. Poll until the job is done, cancelled or in error. |
+| `GET /batch` | Current job status, initially `{"state":"empty"}`. Optional `trend` lists completed counts and cumulative failure fractions in path order. Poll until the job is done, cancelled or in error. |
 | `GET /batch/{id}/raw.csv` | Stream the CSV for the current completed ID. Unknown or unavailable batches return 404. |
 | `POST /batch/cancel`, `POST /batch/clear` | Send `{"id":"…"}`. Cancellation is asynchronous. Wait for a terminal status before clearing. Both return status. |
 

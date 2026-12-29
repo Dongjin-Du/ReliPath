@@ -2,7 +2,7 @@
 
 [中文](manual.zh-CN.md) · [Full manual](full.en.md) · [Engineer quick start](quickstart.en.md) · [Input and batch examples](input-api.en.md)
 
-**0.1.0.dev3** · Each code block is independent. Install with `python -m pip install .` from the source root. The assertions describe the supplied synthetic cases. Recalculate them when changing the assumptions.
+**0.1.0.dev4** · Each code block is independent. Install with `python -m pip install .` from the source root. The assertions describe the supplied synthetic cases. Recalculate them when changing the assumptions.
 
 | Engineering question | Start here |
 | --- | --- |

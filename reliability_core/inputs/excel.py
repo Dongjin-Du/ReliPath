@@ -18,9 +18,12 @@ from .schema import DEFAULTS, SYSTEM, TABLES
 MAX_BYTES = 8 * 1024**2
 
 
-def template_bytes():
+def template_bytes(language="zh-CN"):
     """Return the downloadable workbook shipped with this package."""
-    return files(__package__).joinpath("assets", "template.xlsx").read_bytes()
+    if language not in {"en", "zh-CN"}:
+        raise ValueError("Expected en or zh-CN")
+    name = "template-en.xlsx" if language == "en" else "template.xlsx"
+    return files(__package__).joinpath("assets", name).read_bytes()
 
 
 def _strings(node):
@@ -96,6 +99,8 @@ def _read(book):
         ("system", "系统设置", SYSTEM),
         ("defaults", "部件默认", DEFAULTS),
     ):
+        if "System" in paths:
+            title = section.title()
         rows = _rows(book, paths, shared, title)
         result = data[section] = {}
         seen = set()
@@ -111,6 +116,8 @@ def _read(book):
         if seen != fields.keys():
             raise ValueError(f"{title} 缺少字段行 {fields.keys() - seen}")
     for section, (title, _, fields) in TABLES.items():
+        if "System" in paths:
+            title = section.title()
         rows = _rows(book, paths, shared, title)
         header = rows.get(5, {})
         if len(header) != len(fields) or set(header.values()) != fields.keys():

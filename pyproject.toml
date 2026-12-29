@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "relipath"
-version = "0.1.0.dev3"
+version = "0.1.0.dev4"
 description = "Monte Carlo reliability and maintenance simulation for repairable systems"
 readme = "README.md"
 requires-python = ">=3.10"

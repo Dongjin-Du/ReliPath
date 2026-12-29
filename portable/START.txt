@@ -1,5 +1,27 @@
+relipath  ·  Reliability workbench
+Windows 10 / 11 x64  |  0.1.0.dev4  |  Local preview  |  中文见下方
+
+1. Extract the entire ZIP. Keep the runtime folder next to relipath.exe.
+   The preview is unsigned. Check SHA-256 and follow your IT policy.
+2. Double-click relipath.exe. No separate Python or Excel installation is needed.
+   If the browser stays closed, copy the 127.0.0.1 address from the launcher.
+   Select the globe at the top right to switch languages.
+3. Select a pump and choose Run once to replay events in the synthetic station.
+   Open Simulation and choose Start simulation. Select a cost bar and replay
+   one path. Pin to compare keeps up to four summaries until the tab reloads.
+4. Use Project to import Excel or JSON. Clear the sample rows in
+   reliability-input-en.xlsx before entering field data. See relipath-guide.html
+   for offline help. The two checks in examples use policy-A.json and
+   policy-B.json. The expected costs are 33,100 and 5,500 respectively.
+5. Export CSV and Save batch inputs before clearing a batch. Save your draft
+   via Project. Closing a tab leaves the local server running. Exit stops all
+   workers and releases in-memory results. If parallelism fails, try one worker.
+
+Validate model assumptions before making engineering decisions. Simulation
+alone cannot certify safety. See runtime/NOTICE.txt for third-party licenses.
+
 relipath  ·  可靠性工作台
-Windows 10 / 11（x64）  |  0.1.0.dev3  |  本地运行
+Windows 10 / 11（x64）  |  0.1.0.dev4  |  本地运行
 
 首次使用
 1. 在资源管理器中右键点击下载的 ZIP，选择“全部解压”。建议使用较短的路径。
@@ -8,10 +30,10 @@ Windows 10 / 11（x64）  |  0.1.0.dev3  |  本地运行
    或把窗口中的 127.0.0.1 地址复制到浏览器。
 
 先试一遍
-· 首次打开显示三段管线的合成数据。点击“检查输入”，再点击“试跑一次”。
+· 首次打开显示合成泵站，可用右上角地球按钮切换中英文。点击“检查输入”，再点击“试跑一次”。
 · 在“批量模拟”中勾选关注的指标，保持进程数为“自动选择”，点击“开始模拟”。
 · 查看费用、失效与检测分布，点击“下载原始 CSV”保存逐条记录。
-· 使用真实数据时，可从“新建”开始，也可以填写随包的 reliability-input.xlsx。
+· 使用真实数据时，可从“项目 → 新建”开始，也可以填写随包的 reliability-input.xlsx。
   请先清除示例数据。点击网页右上角的“使用手册”，或双击 relipath-guide.html 离线阅读。
 · 可直接导入 examples 文件夹内的 policy-A.json 和 policy-B.json。两例单次试跑
   总费用应分别为 33,100 和 5,500。详细核算见快速入门。
@@ -19,7 +41,7 @@ Windows 10 / 11（x64）  |  0.1.0.dev3  |  本地运行
 保存和退出
 · 用“保存 JSON”保留输入，用“下载原始 CSV”保留计算记录。建议同时保存主种子及版本。
 · 刷新网页会重置未保存的输入。只关闭标签页，程序仍会在本机运行。
-  从启动窗口重新打开网页，在“批量模拟”中可以找回当前批次。
+  从启动窗口重新打开网页，在“模拟”中可找回当前批次。刷新会清空比较摘要。
 · 网页和启动窗口都能“退出程序”。退出会停止计算并清除内存中的结果。
 · 无需安装 Python、Excel 或其他计算软件。浏览器应为当前版本的 Edge、Chrome 等。
   程序只在本机监听，不需要上传数据。防火墙无需对公网开放端口。
@@ -30,12 +52,3 @@ Windows 10 / 11（x64）  |  0.1.0.dev3  |  本地运行
 工程用途
 结果依赖输入分布、失效逻辑和维护假设。请独立验证工程模型和罕见事件风险。
 仿真不能替代安全认证。第三方组件与许可位置见 runtime/NOTICE.txt。
-
-English
-Extract the entire ZIP. Run relipath.exe and keep runtime next to it.
-Open relipath-guide.html and select English for the quick start. Import either
-JSON file in examples to check the expected cost for one path.
-The workbench uses a local browser and a Chinese interface. No separate Python
-installation is needed. Save project JSON and export CSV before exiting.
-Closing a browser tab keeps the server alive. Exit from the controller window or
-the workbench to stop calculations and release memory.

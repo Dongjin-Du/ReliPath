@@ -4,11 +4,11 @@
 
 Use ReliPath to compare inspection schedules, estimate the probability of a system failure and see what each maintenance policy costs. Run it locally in a browser or call the Python API.
 
-[**Download Windows x64 ZIP · 53 MiB**](https://raw.githubusercontent.com/Dongjin-Du/ReliPath/downloads/relipath-0.1.0-dev3-Windows-x64.zip) · [SHA-256](https://raw.githubusercontent.com/Dongjin-Du/ReliPath/downloads/SHA256SUMS.txt) · [Release notes](https://github.com/Dongjin-Du/ReliPath/releases/tag/v0.1.0-dev3) · [Excel template](reliability_core/inputs/assets/template.xlsx)
+[**Download Windows x64 ZIP · 53 MiB**](https://raw.githubusercontent.com/Dongjin-Du/ReliPath/downloads/relipath-0.1.0-dev4-Windows-x64.zip) · [SHA-256](https://raw.githubusercontent.com/Dongjin-Du/ReliPath/downloads/SHA256SUMS.txt) · [Release notes](https://github.com/Dongjin-Du/ReliPath/releases/tag/v0.1.0-dev4) · [Excel template](reliability_core/inputs/assets/template-en.xlsx)
 
-**How can two policies both deliver 100% availability when one has three failures?** With instantaneous replacements, neither policy loses operating time. [Run this 11-year example](#check-the-model-by-hand) to see how inspection timing changes failures and cost.
+![A pump station with parallel pumps, the selected pump’s Weibull survival curve and its inspection settings](docs/workbench.png)
 
-![A three-year component fails in years 3, 6 and 9 under policy A. Policy B replaces it every two years before failure. The synthetic costs are 33,100 and 5,500.](docs/inspection-policies.svg)
+**Try the pump station.** Choose **Run once**. The replay opens on a failed pump. Follow the next events to see whether the redundant branch keeps the station running. Then choose **Simulation** and **Start simulation**. Click a bar at the high end of **Total cost** and replay a path that landed there.
 
 ## Start here
 
@@ -19,9 +19,9 @@ Use ReliPath to compare inspection schedules, estimate the probability of a syst
 | Fit lifetimes, specify dependence and run batches | [Input and batch guide](docs/input-api.en.md) | [Input and batch guide](docs/input-api.zh-CN.md) |
 | Trace failures, inspections, repairs and policy changes | [Single-run guide](docs/manual.en.md) | [Single-run guide](docs/manual.zh-CN.md) |
 
-**Windows 10 or 11, x64.** Extract the entire portable ZIP, keep `runtime` beside `relipath.exe` and double-click the executable. The unsigned preview opens a Chinese-language interface in your default browser. The English quick start maps the buttons to their on-screen labels. GitHub's source archives do not include the executable.
+**Windows 10 or 11, x64.** Extract the entire portable ZIP, keep `runtime` beside `relipath.exe` and double-click the executable. The unsigned preview opens in your default browser. Chinese browser locales start in Chinese. All other locales start in English. Select the globe to switch languages without resetting the model. GitHub's source archives do not include the executable.
 
-**Offline manual.** Open `relipath-guide.html` from the extracted ZIP, or choose **Download raw file** on the [manual page](docs/relipath-guide.html) and open the saved file in your browser. It includes the guides, two example projects and an Excel template. Switch languages without losing your place.
+**Offline manual.** Open `relipath-guide.html` from the extracted ZIP, or choose **Download raw file** on the [manual page](docs/relipath-guide.html) and open the saved file in your browser. It includes the guides, two policy checks and both Excel templates. Switch languages without losing your place.
 
 **Python 3.10 or newer.** Extract the [source ZIP](https://github.com/Dongjin-Du/ReliPath/archive/refs/heads/main.zip) and run the following commands in the directory containing `pyproject.toml`. You can also use the [input notebook](Input_Workbench.ipynb) or the [single-run notebook](Single_Run.ipynb).
 
@@ -33,6 +33,8 @@ python -m reliability_core.inputs
 The Python distribution is named `relipath`. Existing `reliability_core` imports and project files still work. The server listens on `127.0.0.1`. Save inputs as JSON and download the raw CSV before stopping it. Calculations and records stay on the local machine.
 
 ## Check the model by hand
+
+![A three-year component fails in years 3, 6 and 9 under policy A. Policy B replaces it every two years before failure. The synthetic costs are 33,100 and 5,500.](docs/inspection-policies.svg)
 
 Import either JSON file below from the `examples` directory in the portable ZIP and run a single path. A component lasts exactly three years. A failure costs 10,000, a replacement 1,000 and an inspection 100. Work is instantaneous. What happens over 11 years?
 

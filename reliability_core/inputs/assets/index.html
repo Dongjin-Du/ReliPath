@@ -1,46 +1,44 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>relipath · 可靠性工作台</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2040%2040%22%3E%3Crect%20width=%2240%22%20height=%2240%22%20rx=%228%22%20fill=%22%23112f42%22/%3E%3Cpath%20d=%22M7%2020L14%209H26L33%2020L26%2031H14Z%20M7%2020H33%22%20stroke=%22%2367d9bc%22%20stroke-width=%223%22%20fill=%22none%22/%3E%3Cg%20fill=%22white%22%3E%3Ccircle%20cx=%227%22%20cy=%2220%22%20r=%224%22/%3E%3Ccircle%20cx=%2233%22%20cy=%2220%22%20r=%224%22/%3E%3Ccircle%20cx=%2220%22%20cy=%229%22%20r=%223%22/%3E%3Ccircle%20cx=%2220%22%20cy=%2231%22%20r=%223%22/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="/style.css">
-<script src="/batch.js" defer></script>
-<script src="/app.js" defer></script>
-</head>
-<body>
-<header><div class="wrap bar">
- <strong><svg width="37" height="30" viewBox="0 0 41 30" aria-hidden="true">
- <path d="M2 15H9L15 5H26L32 15H39M9 15L15 25H26L32 15M9 15H32" stroke="#67d9bc" stroke-width="2" fill="none"/>
- <g fill="#fff"><circle cx="9" cy="15" r="3.7"/><circle cx="32" cy="15" r="3.7"/><circle cx="20.5" cy="5" r="3"/><circle cx="20.5" cy="25" r="3"/></g></svg>
- relipath</strong>
- <span class="local">● 本地运行</span>
- <div class="links"><a href="/guide" target="_blank" rel="noopener">使用手册 ↗</a>
- <a href="/template.xlsx" download>下载 Excel 模板 ↓</a>
- <button id="exit" hidden>退出程序</button></div>
-</div></header>
-<main class="wrap">
- <div class="toolbar"><div><small id="source">合成示例</small>
- <h1 id="project">输入项目</h1></div>
- <div class="actions">
- <button id="fresh">新建</button><button id="reset">载入示例</button>
- <input hidden type="file" id="file" accept=".xlsx,.json">
- <button id="load">导入 Excel / JSON</button>
- <button id="save">保存 JSON</button>
- </div></div>
- <div class="layout">
- <aside><nav id="tabs" aria-label="输入章节"></nav>
- <p class="subnote">数据在本机处理。关闭网页前请保存 JSON，重新导入即可继续。</p></aside>
- <div class="work">
- <div id="notice" role="status" hidden></div>
- <form id="editor" autocomplete="off"></form>
- <div class="foot">
- <div id="state" aria-live="polite">就绪</div>
- <button id="prepare">检查输入</button>
- <button id="run">试跑一次 ▷</button>
- <button id="batch" class="primary">批量模拟 →</button>
- </div></div>
- </div>
-</main>
-</body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>relipath · Reliability workbench</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2040%2040%22%3E%3Crect%20width=%2240%22%20height=%2240%22%20rx=%228%22%20fill=%22%23112f42%22/%3E%3Cpath%20d=%22M7%2020L14%209H26L33%2020L26%2031H14Z%20M7%2020H33%22%20stroke=%22%2367d9bc%22%20stroke-width=%223%22%20fill=%22none%22/%3E%3Cg%20fill=%22white%22%3E%3Ccircle%20cx=%227%22%20cy=%2220%22%20r=%224%22/%3E%3Ccircle%20cx=%2233%22%20cy=%2220%22%20r=%224%22/%3E%3Ccircle%20cx=%2220%22%20cy=%229%22%20r=%223%22/%3E%3Ccircle%20cx=%2220%22%20cy=%2231%22%20r=%223%22/%3E%3C/g%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/language.js" defer></script>
+    <script src="/diagram.js" defer></script>
+    <script src="/replay.js" defer></script>
+    <script src="/batch.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg width="41" height="23" viewBox="0 0 44 24" aria-hidden="true">
+            <path
+              d="M3 5H14L30 19H41M3 19H14L30 5H41"
+              stroke="#3ddbb9"
+              stroke-width="4.5"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              fill="none"
+            /></svg
+          >relipath
+        </div>
+        <nav id="tabs"></nav>
+        <div id="links"></div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="title"></section>
+      <div id="notice" role="alert" hidden></div>
+      <form id="editor" autocomplete="off"></form>
+      <input id="file" type="file" accept=".xlsx,.json" hidden />
+    </main>
+  </body>
+</html>

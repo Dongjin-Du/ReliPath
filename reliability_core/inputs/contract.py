@@ -71,8 +71,14 @@ def _parse(mapping, fields, path):
 
 
 def parse(spec):
-    if not isinstance(spec, Mapping) or set(spec) - {"system", "defaults", "matrix", *TABLES}:
-        raise ValueError("项目应为字典，顶层仅接受 system、defaults、matrix 与六张明细表")
+    if not isinstance(spec, Mapping) or set(spec) - {
+        "system",
+        "defaults",
+        "matrix",
+        "layout",
+        *TABLES,
+    }:
+        raise ValueError("项目应为字典，顶层仅接受 system、defaults、matrix、layout 与六张明细表")
     parsed = {
         "system": _parse(spec.get("system", {}), SYSTEM, "system"),
         "defaults": _parse(spec.get("defaults", {}), DEFAULTS, "defaults"),
@@ -82,6 +88,18 @@ def parse(spec):
         if not isinstance(rows, (list, tuple)):
             raise ValueError(f"{name} 必须是行列表")
         parsed[name] = [_parse(row, fields, f"{name}[{i}]") for i, row in enumerate(rows)]
+    # Screen coordinates never enter physical distances or the copula.
+    if "layout" in spec:
+        layout = spec["layout"]
+        if not isinstance(layout, Mapping):
+            raise ValueError("layout must map IDs to visual properties")
+        parsed["layout"] = {}
+        for key, item in layout.items():
+            fields = {"x": ("", "float"), "y": ("", "float"), "label": ("", "text")}
+            row = _parse(item, fields, "layout." + str(key))
+            if any(abs(row.get(k, 0)) > 1000000 for k in ("x", "y")):
+                raise ValueError("Layout position out of bounds")
+            parsed["layout"][key] = row
     return parsed
 
 
